@@ -1,0 +1,3 @@
+[submodule "wiki/typlore"]
+	path = wiki/typlore
+	url = https://github.com/pablojaku/typlore

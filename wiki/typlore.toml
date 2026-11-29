@@ -1,0 +1,4 @@
+name = "gh-tollbooth"
+repo = ".."
+typst_root = "."
+repo_url = "https://github.com/pablojaku/gh-tollbooth"
