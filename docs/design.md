@@ -102,21 +102,23 @@ never reads what the errors say.
 | 403/429, or a GraphQL 200 with errors and no data, with `X-RateLimit-Remaining: 0` | primary limit | the bucket in `X-RateLimit-Resource` waits until `X-RateLimit-Reset` |
 | 429 without those headers, or a 403 linking GitHub's secondary-limit docs | secondary limit | backoff, see below |
 | any other 403, 404, ... | not a limit | returned as it is |
-| 502/504 | GitHub gave up | exit 3 (for GraphQL, with advice to make the query lighter) |
+| 502/504 | GitHub gave up | logged, then exit 3 (for GraphQL, with advice to make the query lighter) |
 
 - A primary limit blocks the bucket GitHub names, if gh-tollbooth tracks it: `graphql`, `core`, `search` or
   `code_search`. A limit on a resource it doesn't track (`dependency_sbom`, `audit_log`, ...) is not shared:
   nothing is recorded, only that call stops, with exit 75.
+- The wait for a primary limit is measured on GitHub's clock: `X-RateLimit-Reset` minus the answer's `Date`
+  header, plus 2 s, and at least 1 s. Without a `Date` it is measured on the local clock, which may be off.
 - A secondary limit blocks every bucket. The wait is `Retry-After` when GitHub gives one. Otherwise it is a
   shared backoff in `state.db`: 60 s, doubled on each such answer to any agent, reset by any answer that is
-  not a limit. The first blocks every bucket for 60 s for every agent; the call sleeps (lock released) and
-  tries again if that fits its deadline. The second is 120 s, which is over `TOLLBOOTH_MAX_WAIT`, so the call
-  exits 75 at once.
+  not a limit or a 502/504. The first blocks every bucket for 60 s for every agent; the call sleeps (lock
+  released) and tries again if that fits its deadline. The second is 120 s, which is over `TOLLBOOTH_MAX_WAIT`,
+  so the call exits 75 at once.
 - Waits happen without the lock. Anything longer than `TOLLBOOTH_MAX_WAIT` (60 s) exits 75 at once.
 - A call takes at most 4 rate-limited answers. The 4th exits 75, whatever the wait.
 - No request starts with less than 15 s left before the deadline (half the deadline, if that is shorter).
-  The call exits 76 instead (75 if the wait was for a rate limit). A request that was charged is always
-  sent, with at least 1 s.
+  The call exits 76 instead (75 if the wait was for a rate limit), and stops waiting for the lock at that
+  moment too. A request that was charged is always sent, with at least 1 s.
 - Each request may take up to 90 s, and never more than the time left before the deadline.
 - When a call stops on GitHub's own answer, `call` still prints that answer before it exits.
 

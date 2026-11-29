@@ -14,7 +14,7 @@ from unittest import mock
 
 import tollbooth_core as core
 import tollbooth_throttle as throttling
-from _fixtures import SCRIPTS, FakeClock, record, settings
+from _fixtures import MONO0, SCRIPTS, FakeClock, record, settings
 from tollbooth_state import Block, State
 from filelock import FileLock, Timeout
 
@@ -44,6 +44,15 @@ class Deadline(ClockCase):
         short = throttling.Deadline(self.clock, seconds=20)
         self.assertTrue(short.fits(10))  # half of a short deadline is kept for the request
         self.assertFalse(short.fits(10.1))
+
+    def test_start_by_is_the_last_moment_a_request_can_start(self):
+        d = throttling.Deadline(self.clock)
+        self.assertEqual(d.start_by, MONO0 + 85)  # 15 s before the deadline
+        self.assertEqual(throttling.Deadline(self.clock, seconds=20).start_by, MONO0 + 10)  # half a short deadline
+        self.clock.sleep(85)
+        self.assertTrue(d.fits(0))
+        self.clock.sleep(0.1)
+        self.assertFalse(d.fits(0))
 
     def test_a_wait_that_fits_is_slept_and_a_limit_wait_says_so(self):
         d = throttling.Deadline(self.clock)
@@ -235,6 +244,37 @@ class AnotherRound(TurnCase):
         with mock.patch.object(self.throttle, "hold", hold_after_another_agents_code_search):
             self.turn(bucket="code_search")
         self.assertEqual((self.clock.sleeps, len(self.sent)), ([throttling.SPACING["code_search"]], 1))
+
+
+class Stops(TurnCase):
+    """send says the call ends on this answer, though it isn't a rate limit (GitHub gave up: a 502/504)."""
+
+    GAVE_UP = core.TollboothError("GitHub gave up", core.EX_HEAVY)
+
+    def test_a_stop_is_recorded_as_a_call_then_ends_it_with_sends_result(self):
+        with self.assertRaises(throttling.StoppedOnAnswer) as cm:
+            self.turn(send=lambda left: ("the 502", 502, throttling.Stop(self.GAVE_UP)))
+        self.assertEqual((cm.exception.code, str(cm.exception), cm.exception.answer),
+                         (core.EX_HEAVY, "GitHub gave up", "the 502"))
+        state = self.throttle.state
+        self.assertEqual(([c.status for c in state.entries()], state.used("lab")), ([502], 1))
+        self.assertAlmostEqual(state.gap("core", throttling.SPACING["core"]), throttling.SPACING["core"])
+        self.assertEqual(self.other_agent().state.blocked_for("core"), 0.0)  # not a limit: no other agent waits
+        self.assertTrue(self.lock_is_free())
+
+    def test_a_stop_does_not_reset_the_backoff(self):
+        # a 502 is GitHub giving up, not GitHub answering: the next limit that names no wait still waits 120 s
+        unnamed = throttling.Limit("every bucket", throttling.BUCKETS, None)
+        queue = [("limited", 429, unnamed), ("the 502", 502, throttling.Stop(self.GAVE_UP))]
+        with self.assertRaises(throttling.StoppedOnAnswer), self.assertLogs("gh-tollbooth", "INFO"):
+            self.turn(send=lambda left: queue.pop(0))
+        self.assertEqual(self.clock.sleeps, [60])
+        self.clock.sleep(61)
+        with self.assertRaises(core.TollboothError) as cm:
+            self.turn(send=lambda left: ("limited", 429, unnamed))
+        self.assertEqual(cm.exception.code, core.EX_LIMITED)  # 120 s is over TOLLBOOTH_MAX_WAIT
+        self.assertEqual(self.clock.sleeps, [60, 61])  # at once: a reset backoff would wait 60 s and send again
+        self.assertAlmostEqual(self.other_agent().state.blocked_for("core"), 120, delta=0.01)
 
 
 class Limits(TurnCase):

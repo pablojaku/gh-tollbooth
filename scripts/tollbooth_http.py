@@ -15,12 +15,14 @@ classify() decides about rate limits from the status code and GitHub's rate-limi
 from error text, which can echo a query. It looks at the body in two narrow cases: a 403's
 `documentation_url`, which GitHub sets (a secondary limit can arrive without those headers), and,
 for a GraphQL 200 with nothing left, whether it has errors and no data (how GitHub reports a spent
-GraphQL limit), never what the errors say.
+GraphQL limit), never what the errors say. A wait until GitHub's reset time is measured on GitHub's
+clock, the answer's Date header, so a local clock running ahead doesn't cut it short.
 
 The token (GH_TOKEN, GITHUB_TOKEN or `gh auth token`) goes in the Authorization header only.
 """
 from __future__ import annotations
 
+import email.utils
 import os
 import re
 import subprocess
@@ -266,14 +268,27 @@ def _graphql_spent(path: str, resp: Response) -> bool:
     return bool(doc.errors) and doc.data is None
 
 
+def _github_now(date: str | None, wall_now: float) -> float:
+    """GitHub's clock from an answer's Date header, or `wall_now` if it has none with a time zone that parses."""
+    if not date:
+        return wall_now
+    try:
+        when = email.utils.parsedate_to_datetime(date)
+    except (TypeError, ValueError, IndexError, OverflowError):
+        return wall_now
+    return wall_now if when.tzinfo is None else when.timestamp()
+
+
 def classify(resp: Response, wall_now: float, path: str = "") -> Verdict:
     """Decide from the HTTP status and GitHub's headers, plus two narrow looks at the body.
 
+    `wall_now` is the local clock, used only when the answer has no Date header that parses.
     `path` is the request's path: GitHub reports a GraphQL limit with status 200.
 
     - 502/504                                         -> heavy
     - 403/429, or a GraphQL 200, with Retry-After      -> secondary, wait Retry-After
-    - 403/429, or a spent GraphQL 200, with X-RateLimit-Remaining 0 -> primary until the reset time
+    - 403/429, or a spent GraphQL 200, with X-RateLimit-Remaining 0 -> primary until the reset time, plus 2 s,
+                                                      measured from the Date header (GitHub's clock)
     - 429 without those headers                       -> secondary (the caller picks the backoff)
     - 403 without them whose documentation_url is the secondary-limit page -> secondary (same)
     - anything else (permission 403, 404, GraphQL data with a NOT_FOUND error, ...) -> None: not a limit
@@ -289,7 +304,7 @@ def classify(resp: Response, wall_now: float, path: str = "") -> Verdict:
         return Verdict()
     reset = _int(h.get("x-ratelimit-reset"))
     if h.get("x-ratelimit-remaining") == "0" and reset is not None:
-        return Verdict("primary", max(1.0, reset + 2 - wall_now), bucket)
+        return Verdict("primary", max(1.0, reset + 2 - _github_now(h.get("date"), wall_now)), bucket)
     if resp.status == 429 or (resp.status == 403 and _links_secondary_limit_docs(resp.body)):
         return Verdict("secondary", None, bucket)
     return Verdict()

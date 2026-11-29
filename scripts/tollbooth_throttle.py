@@ -44,6 +44,12 @@ class Limit:
     seconds: float | None     # how long GitHub said to wait; None: it didn't say, so the shared backoff decides
 
 
+@dataclass(frozen=True)
+class Stop:
+    """send's word that the call ends on this answer, which isn't a rate limit (GitHub gave up: a 502/504)."""
+    error: TollboothError     # what the call stops with; the turn raises it as a StoppedOnAnswer
+
+
 class StoppedOnAnswer(TollboothError):
     """A call stopped on GitHub's own answer (a rate limit it won't wait out, or a 502/504).
 
@@ -82,24 +88,24 @@ class Deadline:
     """One GitHub call's time budget: TOLLBOOTH_DEADLINE seconds of the monotonic clock, from its start.
 
     Every wait asks it first, and it picks the exit code when a wait doesn't fit: 75 (rate-limited, stop)
-    when the wait is for a rate limit, 76 (busy, retry once) when it isn't.
+    when the wait is for a rate limit, 76 (busy, retry once) when it isn't. `at` is the deadline and
+    `start_by` the last moment a request can start, both on the monotonic clock: MIN_CALL_TIME must be
+    left for the request, or half the deadline if that is shorter.
     """
 
     def __init__(self, clock: core.Clock, seconds: float | None = None):
         self.clock = clock
         self.seconds = core.SETTINGS.deadline if seconds is None else seconds
         self.at = clock.mono() + self.seconds
+        self.start_by = self.at - min(MIN_CALL_TIME, self.seconds / 2)
 
     def left(self) -> float:
         """Seconds until the deadline; negative once it has passed."""
         return self.at - self.clock.mono()
 
     def fits(self, wait: float) -> bool:
-        """True if a request can still start after waiting `wait` seconds.
-
-        MIN_CALL_TIME must be left for it then, or half the deadline if that is shorter.
-        """
-        return wait + min(MIN_CALL_TIME, self.seconds / 2) <= self.left()
+        """True if a request can still start after waiting `wait` seconds (by `start_by`)."""
+        return self.clock.mono() + wait <= self.start_by
 
     def wait(self, seconds: float, limit: str | None = None) -> None:
         """Sleep `seconds`, or stop if a request couldn't start afterwards.
@@ -171,17 +177,18 @@ class Throttle:
     # ---- one turn ----
 
     def turn(self, label: str, budget: int | None, bucket: str, deadline: Deadline, summary: str,
-             send: Callable[[float], tuple[R, int, Limit | None]]) -> R:
+             send: Callable[[float], tuple[R, int, Limit | Stop | None]]) -> R:
         """One request through the shared throttle; returns what `send` returned with no rate limit.
 
         1. Check: the label's budget (exit 4) and a block on the bucket longer than TOLLBOOTH_MAX_WAIT (75).
         2. Without the lock: wait out a short block, then the bucket's call gap; the Deadline decides.
         3. Under the lock: check again, charge the label, call send(seconds_left), record the call.
         If another agent blocked or used the bucket while we waited for the lock, go round again.
-        `send` returns (result, HTTP status, Limit or None). A Limit is recorded as a block for every
+        `send` returns (result, HTTP status, Limit, Stop or None). A Limit is recorded as a block for every
         agent; the turn then waits it out and sends again, up to MAX_ANSWERS limited answers. A limit
-        on a resource the throttle doesn't track is not shared, and ends this call (exit 75). A limit
-        that ends the call is a StoppedOnAnswer that carries send's result.
+        on a resource the throttle doesn't track is not shared, and ends this call (exit 75). A Stop
+        ends the call too, without resetting the shared backoff: GitHub gave up, it didn't answer. A
+        limit or a Stop that ends the call is a StoppedOnAnswer that carries send's result.
         A request is charged, spaced and logged before it is sent, so a killed process pays and shows in the
         log with status 0.
         """
@@ -192,14 +199,16 @@ class Throttle:
             got = self._attempt(label, budget, bucket, deadline, summary, send)
             if got is None:
                 continue
-            result, limit, seconds = got
-            if limit is None:
+            result, verdict, seconds = got
+            if verdict is None:
                 return result
+            if isinstance(verdict, Stop):
+                raise StoppedOnAnswer(verdict.error, result)
             answers += 1
             try:
-                if not limit.buckets or answers >= MAX_ANSWERS:
-                    raise _limited(limit.what, seconds, self.clock)
-                deadline.wait(seconds, limit=limit.what)
+                if not verdict.buckets or answers >= MAX_ANSWERS:
+                    raise _limited(verdict.what, seconds, self.clock)
+                deadline.wait(seconds, limit=verdict.what)
             except TollboothError as e:  # the call stops on this answer: hand it to the caller
                 raise StoppedOnAnswer(e, result) from None
         raise core.busy("still not our turn after repeated waits")
@@ -220,13 +229,14 @@ class Throttle:
         deadline.wait(self.state.gap(bucket, SPACING[bucket]))
 
     def _attempt(self, label: str, budget: int | None, bucket: str, deadline: Deadline, summary: str,
-                 send: Callable[[float], tuple[R, int, Limit | None]]) -> tuple[R, Limit | None, float] | None:
+                 send: Callable[[float], tuple[R, int, Limit | Stop | None]]
+                 ) -> tuple[R, Limit | Stop | None, float] | None:
         """Under the lock: check again, record the start, send, record the answer. Returns send's result, its
-        Limit and the seconds to wait for it; None means another agent got in first.
+        Limit or Stop and the seconds to wait for a Limit; None means another agent got in first.
 
         The time check comes before the start is recorded, and that can be slow (another agent's change to
         state.db), so send gets at least MIN_SEND_TIME: a charged request is always sent."""
-        with self.hold(deadline.at):
+        with self.hold(deadline.start_by):  # no request starts after it, so waiting longer is no use
             look = self.state.look(label, bucket, SPACING[bucket])
             if look.blocked_for > 0:  # another agent recorded a block while we waited for the lock
                 return None
@@ -238,12 +248,12 @@ class Throttle:
             call = self.state.start(label, bucket, summary)
             started = self.clock.mono()
             try:
-                result, status, limit = send(max(deadline.left(), MIN_SEND_TIME))
+                result, status, verdict = send(max(deadline.left(), MIN_SEND_TIME))
             except BaseException:  # no answer, Ctrl-C included: the call stays logged with status 0
                 with contextlib.suppress(Exception):  # the error that ended the call is the one to report
                     self.state.finish(call, bucket, 0, self.clock.mono() - started)
                 raise
-            block = None if limit is None else Block(limit.buckets, limit.seconds)
+            block = Block(verdict.buckets, verdict.seconds) if isinstance(verdict, Limit) else None
             seconds = self.state.finish(call, bucket, status, self.clock.mono() - started, block,
-                                        reset_backoff=limit is None)
-            return result, limit, seconds
+                                        reset_backoff=verdict is None)  # a Stop isn't a clean answer
+            return result, verdict, seconds

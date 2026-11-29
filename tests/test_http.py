@@ -4,6 +4,7 @@ The tests that send use a real HTTP server on 127.0.0.1, so they check what http
 redirects, timeouts, framing and headers. Nothing leaves the machine and `gh` is never run.
 Run: uv run pytest
 """
+import email.utils
 import json
 import os
 import subprocess
@@ -358,6 +359,20 @@ class Classify(unittest.TestCase):
         self.assertIsNone(http.classify(answer(404, ok_headers), now).kind)
         self.assertIsNone(http.classify(answer(200, ok_headers), now).kind)
         self.assertIsNone(http.classify(answer(301), now).kind)
+
+    def test_a_primary_limit_is_measured_on_githubs_clock(self):
+        # the reset is GitHub's time, so the wait is measured from GitHub's Date header: a local clock 30 s
+        # ahead would otherwise cut a 22 s wait to the 1 s floor and spend the call's answers on 403s
+        limited = primary(WALL0 + 20)
+        limited.headers["date"] = email.utils.formatdate(WALL0, usegmt=True)
+        v = http.classify(limited, WALL0 + 30)
+        assert v.delay is not None
+        self.assertAlmostEqual(v.delay, 22, delta=0.01)
+        for bad in ("yesterday", "", "Fri, 15 May 2027 08:00:00", "Fri, 15 May 2027 08:00:00 -0000",
+                    "Fri, 15 May 99999 08:00:00 GMT", "Fri, 99 Zzz 2027 08:00:00 GMT"):
+            limited.headers["date"] = bad  # no zone, or not a date: the local clock decides
+            self.assertEqual(http.classify(limited, WALL0 + 30).delay, 1.0, bad)
+        self.assertAlmostEqual(http.classify(limited, WALL0).delay or 0, 22, delta=0.01)
 
     def test_a_graphql_200_is_a_spent_limit_only_with_errors_no_data_and_nothing_left(self):
         now = WALL0

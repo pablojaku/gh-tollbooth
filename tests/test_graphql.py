@@ -191,7 +191,7 @@ class ErrorAnswers(SearchCase):
             self.assertNotIn("secret", str(cm.exception))
 
     def test_a_query_github_gave_up_on_stops_with_its_answer(self):
-        with self.assertRaises(loop.StoppedOnAnswer) as cm:
+        with self.assertRaises(throttling.StoppedOnAnswer) as cm:
             self.search(["a"], 20, answer(502))
         self.assertEqual(cm.exception.code, core.EX_HEAVY)
 

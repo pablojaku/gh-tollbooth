@@ -156,7 +156,7 @@ class Limits(LoopCase):
     def test_a_limit_that_ends_the_call_carries_githubs_answer(self):
         far = primary(self.clock.now() + 3000)  # longer than TOLLBOOTH_MAX_WAIT
         self.answers = [far]
-        with self.assertRaises(loop.StoppedOnAnswer) as cm:
+        with self.assertRaises(throttling.StoppedOnAnswer) as cm:
             self.fetch()
         self.assertEqual((cm.exception.code, cm.exception.answer), (core.EX_LIMITED, far))
 
@@ -165,7 +165,7 @@ class GitHubGaveUp(LoopCase):
     def test_a_502_on_a_graphql_query_is_exit_3_with_advice_and_githubs_answer(self):
         gave_up = answer(502, body=b'{"message": "Server Error"}')
         self.answers = [gave_up]
-        with self.assertRaises(loop.StoppedOnAnswer) as cm:
+        with self.assertRaises(throttling.StoppedOnAnswer) as cm:
             self.fetch("POST", "graphql", json_body={"query": "{ a }"})
         self.assertEqual((cm.exception.code, cm.exception.answer), (core.EX_HEAVY, gave_up))
         self.assertIn("Make it lighter", str(cm.exception))
@@ -177,6 +177,17 @@ class GitHubGaveUp(LoopCase):
             self.fetch()
         self.assertEqual(cm.exception.code, core.EX_HEAVY)
         self.assertIn("Try again later", str(cm.exception))
+
+    def test_a_502_does_not_reset_the_backoff(self):
+        self.answers = [secondary(), answer(502)]  # backs off 60 s, sends again, and GitHub gives up
+        with self.assertRaises(throttling.StoppedOnAnswer):
+            self.fetch()
+        self.clock.sleep(61)
+        self.answers = [secondary()]
+        with self.assertRaises(core.TollboothError) as cm:
+            self.fetch()
+        self.assertEqual(cm.exception.code, core.EX_LIMITED)  # 120 s: over TOLLBOOTH_MAX_WAIT
+        self.assertEqual((self.clock.sleeps, self.statuses()), ([60, 61], [429, 502, 429]))
 
     def test_no_answer_is_charged_logged_with_status_0_and_exit_1(self):
         self.answers = [http.TransportError("timeout", "no answer in 90 s")]
@@ -236,7 +247,7 @@ class Check(LoopCase):
         with self.assertRaises(core.TollboothError) as cm:
             self.caller.check("search")
         self.assertEqual(cm.exception.code, core.EX_LIMITED)
-        self.assertNotIsInstance(cm.exception, loop.StoppedOnAnswer)  # no answer: nothing was sent
+        self.assertNotIsInstance(cm.exception, throttling.StoppedOnAnswer)  # no answer: nothing was sent
         self.caller.check("core")
         self.assertEqual(self.send.call_count, 2)
 

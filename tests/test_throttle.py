@@ -142,6 +142,20 @@ class Lock(LockCase):
         self.assertEqual(cm.exception.code, core.EX_BUSY)
         self.assertAlmostEqual(time.monotonic() - start, 0.5, delta=0.3)
 
+    def test_a_turn_stops_waiting_for_the_lock_when_no_request_could_start(self):
+        # a 2 s deadline keeps 1 s for the request, so waiting for the lock past the first second is no use
+        self.held_elsewhere()
+        sent = []
+        start = time.monotonic()
+        with self.assertRaises(core.TollboothError) as cm:
+            self.throttle.turn("lab", None, "core", throttling.Deadline(core.SYSTEM_CLOCK, seconds=2), "GET x",
+                               lambda left: sent.append(left) or ("answer", 200, None))
+        waited = time.monotonic() - start
+        self.assertEqual((cm.exception.code, sent), (core.EX_BUSY, []))
+        self.assertIn("held the GitHub lock too long", str(cm.exception))
+        self.assertGreaterEqual(waited, 0.9)
+        self.assertLess(waited, 1.6)  # not the whole 2 s
+
     def test_waiter_gets_in_once_the_lock_is_released_and_says_it_waited(self):
         holder = self.held_elsewhere()
         release = threading.Timer(0.6, fcntl.flock, (holder, fcntl.LOCK_UN))

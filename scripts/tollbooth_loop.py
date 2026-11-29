@@ -8,7 +8,8 @@ and reads GitHub's answer with tollbooth_http.classify():
 - not a rate limit: returned as it is, 404 and 403 included;
 - a primary limit stops the bucket GitHub names, a secondary limit every bucket: the turn records the
   block for every agent, waits and sends again;
-- a 502 or 504 means GitHub gave up on the request: exit 3, with advice if it was a GraphQL query.
+- a 502 or 504 means GitHub gave up on the request: the turn records it without resetting the shared
+  backoff, then the call stops with exit 3, with advice if it was a GraphQL query.
 A stop on GitHub's own answer (a 502/504, a rate limit the turn won't wait out) is a StoppedOnAnswer
 that carries that answer, so a command can still show it.
 The Caller is the one seam between a command and GitHub: every failure comes out as a TollboothError
@@ -27,7 +28,6 @@ import tollbooth_http as http
 import tollbooth_throttle as throttling
 from tollbooth_core import EX_FAIL, EX_HEAVY, EX_USAGE, TollboothError
 from tollbooth_text import RESOURCE_RE
-from tollbooth_throttle import StoppedOnAnswer
 
 CALL_TIMEOUT = 90          # seconds one request may take, at most
 RATE_LIMIT_TIMEOUT = 30    # seconds for GET rate_limit, which skips the throttle and its deadline
@@ -73,19 +73,19 @@ class Caller:
             raise TollboothError(f"refused: {e}", EX_USAGE) from None
         bucket = throttling.infer_bucket(path)
 
-        def send(left: float) -> tuple[http.Response, int, throttling.Limit | None]:
+        def send(left: float) -> tuple[http.Response, int, throttling.Limit | throttling.Stop | None]:
             resp = http.send(method, path, token, accept=accept, json_body=json_body,
                              timeout=min(CALL_TIMEOUT, left))
-            return resp, resp.status, _limit(http.classify(resp, clock.now(), path), bucket)
+            verdict = http.classify(resp, clock.now(), path)
+            if verdict.kind == "heavy":
+                return resp, resp.status, throttling.Stop(_gave_up(method, path))
+            return resp, resp.status, _limit(verdict, bucket)
 
         try:
-            resp = self.throttle.turn(self.label, self.budget, bucket, deadline, gql.summary(method, path, json_body),
-                                      send)
+            return self.throttle.turn(self.label, self.budget, bucket, deadline,
+                                      gql.summary(method, path, json_body), send)
         except http.TransportError as e:  # charged and logged by the turn
             raise _no_answer(e) from None
-        if http.classify(resp, clock.now(), path).kind == "heavy":
-            raise StoppedOnAnswer(_gave_up(method, path), resp)
-        return resp
 
     def rate_limit(self) -> bytes:
         """GitHub's rate_limit document, asked for outside the throttle: no Budget charge, no call gap, no
