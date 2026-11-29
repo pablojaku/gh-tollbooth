@@ -103,8 +103,8 @@ class Document(SearchCase):
 
     def test_one_charged_request(self):
         self.search(["a", "b", "c"])
-        self.assertEqual((self.send.call_count, self.throttle.used("lab")), (1, 1))
-        self.assertTrue(self.throttle.entries()[0].summary.startswith("POST graphql query("))
+        self.assertEqual((self.send.call_count, self.throttle.state.used("lab")), (1, 1))
+        self.assertTrue(self.throttle.state.entries()[0].summary.startswith("POST graphql query("))
 
 
 class Repos(SearchCase):
@@ -226,7 +226,7 @@ class Lookup(SearchCase):
         guard.check_graphql_document(doc)
         self.assertNotIn("octo", doc)
         self.assertNotIn("rm0:", doc)
-        self.assertEqual(self.throttle.used("lab"), 1)
+        self.assertEqual(self.throttle.state.used("lab"), 1)
 
     def test_the_readme_files_only_when_asked(self):
         self.lookup(["o/r"], True, lookup_reply(detail()))

@@ -14,7 +14,8 @@ import tollbooth_core as core
 import tollbooth_http as http
 import tollbooth_loop as loop
 import tollbooth_throttle as throttling
-from _fixtures import FakeClock, answer, primary, secondary, settings
+from _fixtures import FakeClock, answer, primary, record, secondary, settings
+from tollbooth_state import Block
 
 TOKEN = "ghx_FAKEtokenFAKEtoken"
 OK = answer(200, body=b'{"ok": 1}')
@@ -54,7 +55,7 @@ class LoopCase(unittest.TestCase):
         return self.caller.fetch(method, path, **kwargs)
 
     def statuses(self):
-        return [c.status for c in self.throttle.entries()]
+        return [c.status for c in self.throttle.state.entries()]
 
 
 class Answers(LoopCase):
@@ -62,7 +63,7 @@ class Answers(LoopCase):
         for resp in (OK, answer(404), answer(403, {"X-RateLimit-Remaining": "4000"}), answer(401)):
             self.answers = [resp]
             self.assertIs(self.fetch(), resp)
-        self.assertEqual((self.statuses(), self.throttle.used("lab")), ([200, 404, 403, 401], 4))
+        self.assertEqual((self.statuses(), self.throttle.state.used("lab")), ([200, 404, 403, 401], 4))
 
     def test_the_token_is_asked_for_once_and_kept_out_of_repr(self):
         self.fetch()
@@ -79,14 +80,14 @@ class Answers(LoopCase):
 
     def test_a_request_charged_after_the_deadline_still_goes_out_with_1_s(self):
         # it used to reach tollbooth_http with a timeout of 0 or less: exit 2 "refused", already charged
-        charge = self.throttle._charge
-        self.patch(self.throttle, "_charge", lambda label: (charge(label), self.clock.sleep(150)))
+        start = self.throttle.state.start
+        self.patch(self.throttle.state, "start", lambda *args: (start(*args), self.clock.sleep(150))[0])
         self.assertIs(self.fetch(), OK)
         self.assertEqual(self.send.call_args.kwargs["timeout"], throttling.MIN_SEND_TIME)
 
     def test_the_log_shows_what_was_asked(self):
         self.fetch("POST", "graphql", json_body={"query": "{ viewer { login } }"})
-        self.assertEqual([c.summary for c in self.throttle.entries()], ["POST graphql { viewer { login } }"])
+        self.assertEqual([c.summary for c in self.throttle.state.entries()], ["POST graphql { viewer { login } }"])
 
 
 class NothingCharged(LoopCase):
@@ -97,14 +98,14 @@ class NothingCharged(LoopCase):
             self.fetch("DELETE", "repos/o/r")
         self.assertEqual(cm.exception.code, core.EX_USAGE)
         self.assertTrue(str(cm.exception).startswith("refused: "), cm.exception)
-        self.assertEqual((self.send.call_count, self.throttle.used("lab")), (0, 0))
+        self.assertEqual((self.send.call_count, self.throttle.state.used("lab")), (0, 0))
 
     def test_no_token_is_exit_1(self):
         self.token.side_effect = http.NoToken("no GitHub token: run `gh auth login`")
         with self.assertRaises(core.TollboothError) as cm:
             self.fetch()
         self.assertEqual((cm.exception.code, str(cm.exception)), (core.EX_FAIL, "no GitHub token: run `gh auth login`"))
-        self.assertEqual((self.send.call_count, self.throttle.used("lab")), (0, 0))
+        self.assertEqual((self.send.call_count, self.throttle.state.used("lab")), (0, 0))
 
 
 class Limits(LoopCase):
@@ -119,7 +120,7 @@ class Limits(LoopCase):
         seen = []
 
         def sleep_and_look(seconds):
-            seen.append([round(throttling.Throttle(self.dir, self.clock).blocked_for(b)) for b in throttling.BUCKETS])
+            seen.append([round(throttling.Throttle(self.dir, self.clock).state.blocked_for(b)) for b in throttling.BUCKETS])
             sleep(seconds)
         with mock.patch.object(self.clock, "sleep", sleep_and_look):
             self.assertIs(self.fetch(), OK)
@@ -141,7 +142,7 @@ class Limits(LoopCase):
             self.fetch("GET", "repos/o/r/dependency-graph/sbom")
         self.assertEqual(cm.exception.code, core.EX_LIMITED)
         self.assertIn("dependency_sbom", str(cm.exception))
-        self.assertEqual(self.throttle.blocked_for("core"), 0.0)
+        self.assertEqual(self.throttle.state.blocked_for("core"), 0.0)
 
     def test_a_resource_name_that_isnt_a_plain_name_is_not_repeated(self):
         # GitHub's header text, or a proxy's, never reaches the message: it could drive the terminal
@@ -150,7 +151,7 @@ class Limits(LoopCase):
             self.fetch("GET", "repos/o/r")
         self.assertEqual(cm.exception.code, core.EX_LIMITED)
         self.assertTrue(str(cm.exception).startswith("an untracked resource is rate-limited until"), cm.exception)
-        self.assertEqual(self.throttle.blocked_for("core"), 0.0)
+        self.assertEqual(self.throttle.state.blocked_for("core"), 0.0)
 
     def test_a_limit_that_ends_the_call_carries_githubs_answer(self):
         far = primary(self.clock.now() + 3000)  # longer than TOLLBOOTH_MAX_WAIT
@@ -183,7 +184,7 @@ class GitHubGaveUp(LoopCase):
             self.fetch()
         self.assertEqual(cm.exception.code, core.EX_FAIL)
         self.assertIn("no answer from GitHub", str(cm.exception))
-        self.assertEqual((self.statuses(), self.throttle.used("lab")), ([0], 1))
+        self.assertEqual((self.statuses(), self.throttle.state.used("lab")), ([0], 1))
 
 
 
@@ -191,11 +192,12 @@ class RateLimit(LoopCase):
     """Caller.rate_limit(): GitHub's own counts, asked for outside the throttle (ADR-0001)."""
 
     def test_is_one_request_that_skips_the_throttle(self):
-        self.throttle._mark("core", {b: self.clock.now() + 600 for b in throttling.BUCKETS})  # every bucket blocked
+        record(self.throttle.state, label="other", block=Block(throttling.BUCKETS, 600))  # every bucket blocked
         self.answers = [answer(200, body=b'{"resources": {}}')]
         self.assertEqual(self.caller.rate_limit(), b'{"resources": {}}')
         self.send.assert_called_once_with("GET", "rate_limit", TOKEN, timeout=30)
-        self.assertEqual((self.clock.sleeps, self.throttle.used("lab"), self.throttle.entries()), ([], 0, []))
+        calls = [c.label for c in self.throttle.state.entries()]  # only the request that blocked every bucket
+        self.assertEqual((self.clock.sleeps, self.throttle.state.used("lab"), calls), ([], 0, ["other"]))
 
     def test_github_saying_no_is_exit_1(self):
         for resp, words in ((answer(401), "gh auth login"), (answer(503), "HTTP 503")):
@@ -230,7 +232,7 @@ class Check(LoopCase):
     def test_a_long_block_is_exit_75_and_a_short_one_passes(self):
         self.answers = [secondary(30)]
         self.fetch()  # blocks every bucket for 30 s, waits, and sends again
-        throttling.Throttle(self.dir, self.clock)._mark("search", {"search": self.clock.now() + 120})
+        record(throttling.Throttle(self.dir, self.clock).state, "search", label="other", block=Block(("search",), 120))
         with self.assertRaises(core.TollboothError) as cm:
             self.caller.check("search")
         self.assertEqual(cm.exception.code, core.EX_LIMITED)

@@ -1,10 +1,9 @@
-"""Shared-state tests: settings, the vanished-folder retry and the machine-wide lock.
+"""Throttle tests: settings, bucket names and the machine-wide lock.
 
 The lock tests use real time with short deadlines. Another agent is a second open file on the lock in
 this process: an flock lock belongs to an open file, so it contends exactly as another process would.
 Run: uv run pytest
 """
-import errno
 import fcntl
 import logging
 import os
@@ -185,44 +184,17 @@ class Lock(LockCase):
         with self.throttle.hold(time.monotonic() + 10):
             self.assertTrue(self.throttle.lock_path.exists())
 
-
-class InFolder(unittest.TestCase):
-    """_in_folder: a file step whose folder vanishes is retried, FS_RETRIES times at most."""
-
-    def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        self.folder = Path(tmp.name) / "state"
-
-    def step(self, *errors):
-        """A file step that raises `errors` one by one, then returns "done"; and the list of its calls."""
-        calls = []
-
-        def run():
-            calls.append(1)
-            if len(calls) <= len(errors):
-                raise errors[len(calls) - 1]
-            return "done"
-        return run, calls
-
-    def test_a_vanished_folder_is_made_again_and_the_step_tried_again(self):
-        for code in throttling.VANISHED:
-            run, calls = self.step(OSError(code, "gone"), OSError(code, "gone"))
-            self.assertEqual(throttling._in_folder(self.folder, run), "done")
-            self.assertEqual(len(calls), 3, code)
-            self.assertTrue(self.folder.is_dir())
-
-    def test_any_other_error_goes_to_the_caller_at_once(self):
-        run, calls = self.step(PermissionError(errno.EACCES, "no"))
-        with self.assertRaises(PermissionError):
-            throttling._in_folder(self.folder, run)
-        self.assertEqual(len(calls), 1)
-
-    def test_the_last_error_goes_to_the_caller_after_fs_retries_tries(self):
-        run, calls = self.step(*[FileNotFoundError(errno.ENOENT, "gone")] * 10)
-        with self.assertRaises(FileNotFoundError):
-            throttling._in_folder(self.folder, run)
-        self.assertEqual(len(calls), throttling.FS_RETRIES)
+    @unittest.skipIf(os.geteuid() == 0, "root can open a file without permission")
+    def test_a_lock_file_that_cannot_be_opened_is_exit_1(self):
+        # one `sudo gh-tollbooth call` leaves a lock file only root can open
+        self.throttle.lock_path.write_text("")
+        self.throttle.lock_path.chmod(0)
+        self.addCleanup(self.throttle.lock_path.chmod, 0o644)
+        with self.assertRaises(core.TollboothError) as cm, self.throttle.hold(time.monotonic() + 5):
+            pass
+        self.assertEqual(cm.exception.code, core.EX_FAIL)
+        self.assertIn(str(self.throttle.lock_path), str(cm.exception))
+        self.assertIn("TOLLBOOTH_STATE_DIR", str(cm.exception))
 
 
 if __name__ == "__main__":

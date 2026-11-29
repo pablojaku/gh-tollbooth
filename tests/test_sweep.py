@@ -175,7 +175,7 @@ class Batches(SweepCase):
         guard.check_graphql_document(body["query"])
         self.assertIn("first: 30", body["query"])
         self.assertEqual(body["variables"], {"q0": "aterm sort:stars-desc", "q1": "bterm sort:stars-desc"})
-        self.assertEqual(self.throttle.used("lab"), 1)
+        self.assertEqual(self.throttle.state.used("lab"), 1)
 
     def test_progress_names_slices_never_query_text(self):
         _, err, _ = self.run_sweep([sweeping.Query("alpha", "secretterm one"),

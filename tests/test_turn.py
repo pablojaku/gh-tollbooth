@@ -1,8 +1,12 @@
 """Turn tests: one call's time budget (Deadline) and one turn through the throttle (Throttle.turn).
 
 Mock-first: a FakeClock stands in for both clocks, so no test waits.
+RealProcesses runs real processes through turn() on the real clock.
 Run: uv run pytest
 """
+import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -10,7 +14,8 @@ from unittest import mock
 
 import tollbooth_core as core
 import tollbooth_throttle as throttling
-from _fixtures import FakeClock, settings
+from _fixtures import SCRIPTS, FakeClock, record, settings
+from tollbooth_state import Block, State
 from filelock import FileLock, Timeout
 
 
@@ -110,15 +115,16 @@ class TurnCase(ClockCase):
 class Turn(TurnCase):
     def test_a_charged_request_is_sent_even_if_charging_ate_the_time_left(self):
         # a slow state.db (another agent's change) can take longer than the time kept for the request
-        charge = self.throttle._charge
+        start = self.throttle.state.start
 
-        def slow_charge(label):
-            charge(label)
+        def slow_start(*args):
+            call = start(*args)
             self.clock.sleep(150)  # well past the 100 s deadline
-        with mock.patch.object(self.throttle, "_charge", slow_charge):
+            return call
+        with mock.patch.object(self.throttle.state, "start", slow_start):
             self.assertEqual(self.turn(), "answer")
         self.assertEqual(self.sent, [throttling.MIN_SEND_TIME])
-        self.assertEqual(self.throttle.used("lab"), 1)
+        self.assertEqual(self.throttle.state.used("lab"), 1)
 
     def test_one_turn_sends_once_holding_the_lock_and_records_it(self):
         held = []
@@ -129,10 +135,10 @@ class Turn(TurnCase):
         self.assertEqual(self.turn(send=send), "answer")
         self.assertEqual(held, [True])
         self.assertTrue(self.lock_is_free())
-        (call,) = self.throttle.entries()
+        (call,) = self.throttle.state.entries()
         self.assertEqual((call.label, call.bucket, call.status, call.summary), ("lab", "core", 200, "GET x"))
-        self.assertEqual(self.throttle.used("lab"), 1)
-        self.assertAlmostEqual(self.throttle.spacing_gap("core"), throttling.SPACING["core"])
+        self.assertEqual(self.throttle.state.used("lab"), 1)
+        self.assertAlmostEqual(self.throttle.state.gap("core", throttling.SPACING["core"]), throttling.SPACING["core"])
 
     def test_the_call_gap_is_waited_before_the_next_request(self):
         self.turn(bucket="search")
@@ -150,24 +156,37 @@ class Turn(TurnCase):
             raise RuntimeError("no answer")
         with self.assertRaises(RuntimeError):
             self.turn(send=no_answer)
-        self.assertEqual((self.throttle.used("lab"), [c.status for c in self.throttle.entries()]), (1, [0]))
-        self.assertGreater(self.throttle.spacing_gap("core"), 0)
+        calls = [c.status for c in self.throttle.state.entries()]
+        self.assertEqual((self.throttle.state.used("lab"), calls), (1, [0]))
+        self.assertGreater(self.throttle.state.gap("core", throttling.SPACING["core"]), 0)
+        self.assertTrue(self.lock_is_free())
+
+    def test_an_interrupted_send_is_still_charged_spaced_and_logged_with_status_0(self):
+        # Ctrl-C is no Exception; SIGTERM and SIGKILL run no handler at all (RealProcesses)
+        def interrupted(left):
+            self.clock.sleep(3)
+            raise KeyboardInterrupt
+        with self.assertRaises(KeyboardInterrupt):
+            self.turn(send=interrupted)
+        (call,) = self.throttle.state.entries()
+        self.assertEqual((self.throttle.state.used("lab"), call.status, call.secs), (1, 0, 3.0))
+        self.assertAlmostEqual(self.throttle.state.gap("core", 0.5), 0.5)  # spaced from when it ended
         self.assertTrue(self.lock_is_free())
 
 
 class Checks(TurnCase):
     def test_a_short_block_is_waited_out_without_the_lock(self):
-        self.other_agent()._mark("core", {"core": self.clock.now() + 20}, spaced=False)
+        record(self.other_agent().state, "graphql", label="other", block=Block(("core",), 20))
         with self.assertLogs("gh-tollbooth", "INFO"):
             self.turn()
         self.assertEqual((self.clock.sleeps, len(self.sent)), ([20], 1))
 
     def test_a_block_longer_than_max_wait_is_exit_75_before_anything(self):
-        self.other_agent()._mark("core", {"core": self.clock.now() + 120}, spaced=False)
+        record(self.other_agent().state, "graphql", label="other", block=Block(("core",), 120))
         with self.assertRaises(core.TollboothError) as cm:
             self.turn()
         self.assertEqual(cm.exception.code, core.EX_LIMITED)
-        self.assertEqual((self.sent, self.clock.sleeps, self.throttle.used("lab")), ([], [], 0))
+        self.assertEqual((self.sent, self.clock.sleeps, self.throttle.state.used("lab")), ([], [], 0))
 
     def test_a_used_up_budget_is_exit_4_and_sends_nothing(self):
         self.turn(budget=1)
@@ -177,10 +196,14 @@ class Checks(TurnCase):
 
     def test_the_budget_is_checked_again_under_the_lock(self):
         # calls at the same time can't overrun a budget: another agent charges between the two checks
-        self.throttle.check("lab", 1, "core")
-        self.other_agent()._charge("lab")
-        with self.assertRaises(core.TollboothError) as cm:
-            self.throttle._attempt("lab", 1, "core", throttling.Deadline(self.clock), "GET x", self.send)
+        hold = self.throttle.hold
+
+        def hold_after_another_agent_charged(at):
+            self.other_agent().state.start("lab", "graphql", "GET y")  # after the check, before the lock
+            return hold(at)
+        with mock.patch.object(self.throttle, "hold", hold_after_another_agent_charged), \
+                self.assertRaises(core.TollboothError) as cm:
+            self.turn(budget=1)
         self.assertEqual((cm.exception.code, self.sent), (core.EX_BUDGET, []))
 
 
@@ -195,7 +218,7 @@ class AnotherRound(TurnCase):
         def sleep_while_another_agent_is_blocked(seconds):
             sleep(seconds)
             if len(self.clock.sleeps) == 1:  # during the call gap
-                self.other_agent()._mark("search", {"search": self.clock.now() + 10}, spaced=False)
+                record(self.other_agent().state, "graphql", label="other", block=Block(("search",), 10))
         with mock.patch.object(self.clock, "sleep", sleep_while_another_agent_is_blocked):
             self.turn(bucket="search")
         self.assertEqual((self.clock.sleeps, len(self.sent)), ([throttling.SPACING["search"], 10], 2))
@@ -207,7 +230,7 @@ class AnotherRound(TurnCase):
         def hold_after_another_agents_code_search(at):
             if not landed:
                 landed.append(1)
-                self.other_agent()._mark("code_search")
+                self.other_agent().state.start("other", "code_search", "GET y")
             return hold(at)
         with mock.patch.object(self.throttle, "hold", hold_after_another_agents_code_search):
             self.turn(bucket="code_search")
@@ -232,26 +255,26 @@ class Limits(TurnCase):
         sleep = self.clock.sleep
 
         def sleep_and_look(seconds):
-            seen.append(round(self.other_agent().blocked_for("search"), 3))
+            seen.append(round(self.other_agent().state.blocked_for("search"), 3))
             sleep(seconds)
         with mock.patch.object(self.clock, "sleep", sleep_and_look), self.assertLogs("gh-tollbooth", "INFO"):
             self.assertEqual(self.turn("search", send=self.answers(throttling.Limit("search", ("search",), 20))),
                              "answer")
         self.assertEqual((seen[0], self.clock.sleeps[0], len(self.sent)), (20, 20, 2))
-        self.assertEqual([c.status for c in self.throttle.entries()], [403, 200])
+        self.assertEqual([c.status for c in self.throttle.state.entries()], [403, 200])
 
     def test_a_secondary_limit_blocks_every_bucket(self):
         every = throttling.Limit("every bucket", throttling.BUCKETS, 30)
         with self.assertRaises(core.TollboothError):
             self.turn(deadline=throttling.Deadline(self.clock, seconds=30), send=self.answers(every))
         for b in throttling.BUCKETS:
-            self.assertAlmostEqual(self.other_agent().blocked_for(b), 30, delta=0.01)
+            self.assertAlmostEqual(self.other_agent().state.blocked_for(b), 30, delta=0.01)
 
     def test_a_wait_longer_than_max_wait_is_exit_75_and_the_block_stays_for_every_agent(self):
         with self.assertRaises(core.TollboothError) as cm:
             self.turn(send=self.answers(throttling.Limit("core", ("core",), 3000)))
         self.assertEqual((cm.exception.code, len(self.sent)), (core.EX_LIMITED, 1))
-        self.assertAlmostEqual(self.other_agent().blocked_for("core"), 3000, delta=0.01)
+        self.assertAlmostEqual(self.other_agent().state.blocked_for("core"), 3000, delta=0.01)
 
     def test_the_fourth_limited_answer_is_exit_75(self):
         one = throttling.Limit("core", ("core",), 1)
@@ -265,7 +288,7 @@ class Limits(TurnCase):
             self.turn(send=self.answers(throttling.Limit("dependency_sbom", (), 30)))
         self.assertEqual(cm.exception.code, core.EX_LIMITED)
         self.assertIn("dependency_sbom is rate-limited", str(cm.exception))
-        self.assertEqual((len(self.sent), self.other_agent().blocked_for("core")), (1, 0.0))
+        self.assertEqual((len(self.sent), self.other_agent().state.blocked_for("core")), (1, 0.0))
 
     def test_the_backoff_doubles_across_calls_and_agents_until_an_answer_is_not_limited(self):
         unnamed = throttling.Limit("every bucket", throttling.BUCKETS, None)
@@ -276,12 +299,71 @@ class Limits(TurnCase):
         with self.assertRaises(core.TollboothError):  # another agent's call: 240 s, at once
             self.other_agent().turn("lab", None, "core", throttling.Deadline(self.clock), "GET y",
                                     self.answers(unnamed))
-        self.assertAlmostEqual(self.other_agent().blocked_for("core"), 240, delta=0.01)
+        self.assertAlmostEqual(self.other_agent().state.blocked_for("core"), 240, delta=0.01)
         self.clock.sleep(241)
         self.turn()  # GitHub answers: the backoff starts over
         with self.assertRaises(core.TollboothError):
             self.turn(deadline=throttling.Deadline(self.clock, seconds=30), send=self.answers(unnamed))
-        self.assertAlmostEqual(self.other_agent().blocked_for("core"), 60, delta=0.01)
+        self.assertAlmostEqual(self.other_agent().state.blocked_for("core"), 60, delta=0.01)
+
+
+class RealProcesses(unittest.TestCase):
+    """Real processes through turn(), on the real clock: one request at a time, spaced, within the budget."""
+
+    WORKER = """
+import os, sys, time
+sys.path.insert(0, sys.argv[1])
+import tollbooth_core as core
+import tollbooth_throttle as throttling
+throttling.SPACING["core"] = 0.2  # shorter than the real 0.5 s, so the test is quick
+t = throttling.Throttle(sys.argv[2])
+
+def send(left):
+    if sys.argv[4] == "die":
+        os._exit(9)  # killed while GitHub has the request, like SIGKILL: no except, no finally
+    start = time.time()
+    time.sleep(0.05)
+    with open(sys.argv[3], "a") as f:
+        f.write(f"{start} {time.time()}\\n")
+    return None, 200, None
+
+for _ in range(int(sys.argv[5])):
+    try:
+        t.turn("lab", 15, "core", throttling.Deadline(core.SYSTEM_CLOCK, 30), "GET x", send)
+    except core.TollboothError as e:
+        assert e.code == core.EX_BUDGET, e
+"""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir, self.sends = Path(tmp.name) / "state", Path(tmp.name) / "sends"
+        self.env = {k: v for k, v in os.environ.items() if not k.startswith("TOLLBOOTH_")}
+
+    def run_workers(self, n: int, mode: str, turns: int) -> list[int]:
+        procs = [subprocess.Popen([sys.executable, "-c", self.WORKER, str(SCRIPTS), str(self.dir), str(self.sends),
+                                   mode, str(turns)], env=self.env, stderr=subprocess.PIPE, text=True)
+                 for _ in range(n)]
+        errors = [p.communicate()[1][-300:] for p in procs]
+        codes = [p.returncode for p in procs]
+        self.assertEqual(codes, [9 if mode == "die" else 0] * n, errors)
+        return codes
+
+    def test_sends_never_overlap_keep_the_call_gap_and_stop_at_the_budget(self):
+        self.run_workers(4, "send", 5)  # 20 turns for a budget of 15
+        times = sorted(tuple(map(float, line.split())) for line in self.sends.read_text().splitlines())
+        self.assertEqual(len(times), 15)
+        gaps = [start - end for (_, end), (start, _) in zip(times, times[1:])]
+        self.assertGreaterEqual(min(gaps), 0.19, gaps)  # after the end of the one before, by the call gap
+        state = State(self.dir, core.SYSTEM_CLOCK)
+        self.assertEqual((state.used("lab"), [c.status for c in state.entries()]), (15, [200] * 15))
+
+    def test_a_process_killed_in_send_is_charged_spaced_and_logged_with_status_0(self):
+        self.run_workers(1, "die", 1)
+        state = State(self.dir, core.SYSTEM_CLOCK)
+        (call,) = state.entries()
+        self.assertEqual((state.used("lab"), call.status, call.secs), (1, 0, 0.0))
+        self.assertGreater(state.gap("core", 3600), 0)  # its call time is marked
 
 
 if __name__ == "__main__":

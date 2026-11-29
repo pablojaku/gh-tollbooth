@@ -179,7 +179,7 @@ class Batches(ReposCase):
         self.assertEqual(body["variables"], {"o0": "octo", "n0": "cat", "o1": "acme", "n1": "kit"})
         self.assertNotIn("octo", body["query"])
         self.assertNotIn("rm0:", body["query"])
-        self.assertEqual(self.throttle.used("lab"), 1)
+        self.assertEqual(self.throttle.state.used("lab"), 1)
 
     def test_one_row_per_repository(self):
         rows, err, _ = self.run_repos(["o/a"], GitHub(), readme=True)
@@ -345,7 +345,7 @@ class Command(unittest.TestCase):
         self.assertEqual(rows[1]["readme"], "# b\n")
         self.assertEqual(github.sizes(), [3])
         self.assertIn("PASS: 3 repos", notices)
-        self.assertEqual(throttling.Throttle(self.state).used("lab"), 1)
+        self.assertEqual(throttling.Throttle(self.state).state.used("lab"), 1)
 
     def test_bad_arguments_exit_2_and_send_nothing(self):
         raw = str(self.raw)

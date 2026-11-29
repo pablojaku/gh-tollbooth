@@ -15,7 +15,8 @@ thing; the first line of its docstring says which.
 | `scripts/tollbooth_cli.py` | the command line (Click): `status`, `call`, `sweep`, `rank`, `repos`; prints, maps errors to exit codes |
 | `scripts/tollbooth_core.py` | settings (`TOLLBOOTH_*`), exit codes, `TollboothError`, the clock seam, reading a file an agent names |
 | `scripts/tollbooth_text.py` | the hidden-character rules: refuse in, `?` out, strip from owner text |
-| `scripts/tollbooth_throttle.py` | the lock, `state.db` and the rules for one turn: spacing, blocks, budgets, call log, deadline |
+| `scripts/tollbooth_throttle.py` | the lock and the rules for one turn: spacing, blocks, budgets, deadline |
+| `scripts/tollbooth_state.py` | `state.db`: call times, blocks, budget charges, the backoff and the call log |
 | `scripts/tollbooth_loop.py` | `Caller.fetch()`: one request through the throttle, and what GitHub's answer means for the command |
 | `scripts/tollbooth_http.py` | the token, one HTTPS request to `api.github.com`, and `classify()` for rate limits |
 | `scripts/tollbooth_guard.py` | the read-only guard for `call` |
@@ -37,8 +38,9 @@ is asked for on first use and then kept. Every request goes through `Caller.fetc
 2. `Throttle.turn()` runs the rest. `check()`: fail at once if the label's budget is used up (exit 4) or the
    bucket is blocked for longer than `TOLLBOOTH_MAX_WAIT` (exit 75).
 3. Without the lock: sleep through a short block on the bucket, then its call gap.
-4. Under the lock: check the block and the budget again, charge the label, send the request, record any block
-   GitHub reported, and write one line to the call log.
+4. Under the lock: check the block and the budget again; charge the label, mark the call time and log the
+   call, in one step; send the request; then record the answer: the call time again, any block GitHub
+   reported, and the status in the log.
 5. `classify()` reads GitHub's answer. Not a rate limit: return it as it is (404 and 403 included). A rate
    limit: wait and go round again, within the limits below. A 502 or 504: stop with exit 3.
 
@@ -70,12 +72,15 @@ The state folder is `~/.cache/gh-tollbooth/` (or `TOLLBOOTH_STATE_DIR`, an absol
 - `state.db`: one SQLite file, the only shared state. Tables: `last_call` (the last call time per bucket, for
   spacing), `block` (until when each bucket is blocked), `charge` (budget charges per label and hour),
   `backoff` (the shared secondary-limit backoff) and `call` (the call log).
-- The call log keeps the newest 5,000 calls: time, label, pid, bucket, HTTP status (0 if no answer), seconds,
-  and what was asked (method, path and a GraphQL document, cut to 160 characters, hidden characters shown as
+- The call log keeps the newest 5,000 calls: the time it started, label, pid, bucket, HTTP status (0 if no
+  answer, or if the process was killed before one came), seconds, and what was asked (method, path and a GraphQL document, cut to 160 characters, hidden characters shown as
   `?`). It is informational; budgets don't depend on it.
 
-Every step is one short SQLite transaction. A write starts with `BEGIN IMMEDIATE`, so what it reads and what it
-writes are one step for every agent; another agent waits up to 10 s, then gets exit 76. The tables are
+Every step is one short SQLite transaction. A request is two writes: one before it is sent (the charge, the
+call time and a log row with status 0) and one after (the answer). So a process killed while GitHub has its
+request (Ctrl-C, `kill`, a closed terminal) has paid, spaced the bucket and left a log row. A write starts with
+`BEGIN IMMEDIATE`, so what it reads and what it writes are one step for every agent; another agent waits up to
+10 s, then gets exit 76. The tables are
 `STRICT`, so a value of the wrong type is refused when written and readers need not check what they get. A
 file that isn't a database is moved to `state.db.broken` and a new one is started, with one stderr line. If
 someone deletes the folder while agents run, it is made again (up to 5 tries). A folder or file that can't be

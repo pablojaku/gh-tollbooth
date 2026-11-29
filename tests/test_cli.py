@@ -18,7 +18,8 @@ from unittest import mock
 import tollbooth_cli as cli
 from click.testing import CliRunner
 
-from _fixtures import SCRIPTS, answer, primary, settings
+from _fixtures import SCRIPTS, answer, primary, record, settings
+from tollbooth_state import Block
 
 core, http, throttling = cli.core, cli.http, cli.tollbooth_throttle
 TOKEN = "ghx_FAKEtokenFAKEtoken"
@@ -86,10 +87,10 @@ class Status(CliCase):
         self.main(["--as", "lab", "status"])
         self.send.assert_called_once_with("GET", "rate_limit", TOKEN, timeout=30)
         throttle = throttling.Throttle(self.state)
-        self.assertEqual((throttle.used("lab"), throttle.entries()), (0, []))
+        self.assertEqual((throttle.state.used("lab"), throttle.state.entries()), (0, []))
 
     def test_flags_a_bucket_another_agent_blocked(self):
-        throttling.Throttle(self.state)._mark("search", {"search": time.time() + 120})
+        record(throttling.Throttle(self.state).state, "search", label="other", block=Block(("search",), 120))
         _, out, _ = self.main(["status"])
         flagged = [ln.split()[0] for ln in out.splitlines() if "BLOCKED until" in ln]
         self.assertEqual(flagged, ["search"])
@@ -97,8 +98,8 @@ class Status(CliCase):
     def test_lists_recent_calls_by_label(self):
         throttle = throttling.Throttle(self.state)
         for i in range(3):
-            throttle._log("scout", "search", 200, 0.4, f"GET search/repositories?q=term{i}")
-        throttle._log("other", "graphql", 502, 9.9, "POST graphql")
+            record(throttle.state, "search", label="scout", secs=0.4, summary=f"GET search/repositories?q=term{i}")
+        record(throttle.state, "graphql", label="other", status=502, secs=9.9, summary="POST graphql")
         _, out, _ = self.main(["status", "--last", "2"])
         self.assertIn("calls in the last hour: 4", out)
         self.assertRegex(out, r"3\s+search\s+scout")
@@ -109,7 +110,7 @@ class Status(CliCase):
     def test_last_zero_lists_no_calls_and_a_negative_count_is_refused(self):
         throttle = throttling.Throttle(self.state)
         for i in range(3):
-            throttle._log("scout", "search", 200, 0.4, f"GET search/repositories?q=term{i}")
+            record(throttle.state, "search", label="scout", secs=0.4, summary=f"GET search/repositories?q=term{i}")
         _, out, _ = self.main(["status", "--last", "0"])
         self.assertIn("calls in the last hour: 3", out)
         self.assertNotIn("term", out)
@@ -117,7 +118,7 @@ class Status(CliCase):
         self.assertEqual(code, core.EX_USAGE)
 
     def test_control_characters_are_never_printed(self):
-        throttling.Throttle(self.state)._log("scout", "core", 200, 0.1, "GET q=\x1b[2J\x07")
+        record(throttling.Throttle(self.state).state, label="scout", summary="GET q=\x1b[2J\x07")
         doc = json.loads(RATE_LIMIT)
         doc["resources"]["core"].update(limit="\x1b[31m5000", remaining="\x1b]0;x\x07")
         code, out, _ = self.main(["status"], send=answer(200, body=json.dumps(doc).encode()))
@@ -150,7 +151,7 @@ class Status(CliCase):
         self.assertIn("no answer in 30 s", err)
 
     def test_logged_text_this_locale_cannot_print_is_shown_with_question_marks(self):
-        throttling.Throttle(self.state)._log("scout", "core", 200, 0.1, "GET café ☃")
+        record(throttling.Throttle(self.state).state, label="scout", summary="GET café ☃")
         raw = io.BytesIO()
         out = io.TextIOWrapper(raw, encoding="latin-1")  # strict, as under LANG=en_US.ISO8859-1
         with mock.patch.object(http, "send", return_value=answer(200, body=RATE_LIMIT)), \
@@ -263,7 +264,7 @@ class Call(CliCase):
             self.assertIn(hint, err)
             self.send.assert_not_called()
         throttle = throttling.Throttle(self.state)
-        self.assertEqual((throttle.used("lab"), throttle.entries()), (0, []))
+        self.assertEqual((throttle.state.used("lab"), throttle.state.entries()), (0, []))
 
     def test_a_graphql_query_is_posted_with_its_variables(self):
         doc = 'query($n: Int!) { search(query: "x", type: REPOSITORY, first: $n) { repositoryCount } }'
@@ -286,7 +287,7 @@ class Call(CliCase):
         self.assertEqual((code, out), (core.EX_BUDGET, b""))
         self.assertIn("budget of 1", err)
         self.send.assert_not_called()
-        self.assertEqual(throttling.Throttle(self.state).used("lab"), 1)
+        self.assertEqual(throttling.Throttle(self.state).state.used("lab"), 1)
 
     def test_a_rate_limit_keeps_its_exit_code_and_prints_githubs_answer(self):
         far = answer(403, {"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": int(time.time() + 3000)},
@@ -314,7 +315,7 @@ class Call(CliCase):
                 code = cli.main(argv)
             self.assertEqual((code, send.call_count), (code_wanted, sends), argv)
         self.assertIn("stdout is closed", err.getvalue())
-        self.assertEqual(throttling.Throttle(self.state).used("lab"), 1)  # only the --silent call
+        self.assertEqual(throttling.Throttle(self.state).state.used("lab"), 1)  # only the --silent call
 
     def test_status_works_with_a_spent_budget(self):
         self.assertEqual(self.main(["--as", "lab", "--budget", "0", "status"])[0], 0)
@@ -346,7 +347,7 @@ class Sweep(CliCase):
                          (0, [("A", "o/one"), ("B", "o/two")]))
         self.assertIn("PASS: 2 queries, 2 rows", "\n".join(notices.output))
         self.assertEqual(self.send.call_count, 1)
-        self.assertEqual(throttling.Throttle(self.state).used("lab"), 1)
+        self.assertEqual(throttling.Throttle(self.state).state.used("lab"), 1)
 
     def test_an_incomplete_answer_exits_3_with_the_rows_it_got(self):
         code, out, err = self.main(["sweep", str(self.queries)], send=self.found(q1={"nodes": [None]}))
@@ -362,7 +363,7 @@ class Sweep(CliCase):
             code, out, _ = self.main(["--as", "lab"] + argv, send=self.found())
             self.assertEqual((code, out), (core.EX_USAGE, ""), argv)
         self.send.assert_not_called()
-        self.assertEqual(throttling.Throttle(self.state).used("lab"), 0)
+        self.assertEqual(throttling.Throttle(self.state).state.used("lab"), 0)
 
     def test_a_closed_stdout_is_refused_before_anything_is_sent(self):
         err = io.StringIO()

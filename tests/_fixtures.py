@@ -12,6 +12,7 @@ from unittest import mock
 
 import tollbooth_core as core
 import tollbooth_http as http
+import tollbooth_state
 
 SCRIPTS = Path(__file__).resolve().parent.parent / "scripts"
 WALL0 = 1_800_000_000.0
@@ -77,3 +78,10 @@ class FakeClock:
         self.sleeps.append(round(seconds, 3))
         self.wall += seconds
         self.mono_t += seconds
+
+
+def record(state: tollbooth_state.State, bucket: str = "core", *, label: str = "lab", status: int = 200,
+           secs: float = 0.1, summary: str = "GET x", block: tollbooth_state.Block | None = None) -> float:
+    """One whole request in state.db, as another agent's turn leaves it: start, then finish."""
+    call = state.start(label, bucket, summary)
+    return state.finish(call, bucket, status, secs, block)

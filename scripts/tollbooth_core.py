@@ -5,7 +5,7 @@ one line on stderr and the default is used: a typo in one agent's environment mu
 The clock seam: a Clock gives the wall clock (times shared between processes), the monotonic clock (a
 call's own deadline) and sleep; SystemClock in production, a fake in the tests.
 read_regular_file() reads a file an agent names (a query file, rows to rank) only if it is a small regular file.
-Not here: the lock and the shared state (tollbooth_throttle), talking to GitHub (tollbooth_http) and
+Not here: the lock (tollbooth_throttle), the shared state (tollbooth_state), talking to GitHub (tollbooth_http) and
 the command line (tollbooth_cli).
 """
 from __future__ import annotations
@@ -52,6 +52,12 @@ class TollboothError(Exception):
     def __init__(self, msg: str, code: int):
         super().__init__(msg)
         self.code = code
+
+
+def busy(why: str) -> TollboothError:
+    """Exit 76: gh-tollbooth is busy or out of time, not rate-limited; `why` says what took too long."""
+    return TollboothError(f"{why}; gave up so this command doesn't hang (TOLLBOOTH_DEADLINE {SETTINGS.deadline} s). "
+                          "gh-tollbooth is busy, not rate-limited: wait a minute and retry once.", EX_BUSY)
 
 
 # ---------- files an agent names ----------
