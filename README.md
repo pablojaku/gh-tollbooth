@@ -1,23 +1,41 @@
 # gh-tollbooth
 
-One polite, shared, read-only request stream to GitHub for every AI agent on a machine.
+gh-tollbooth is a small command that AI agents run instead of `gh api` or `curl`, so that every agent on one machine shares one polite, read-only request stream to GitHub.
 
-Coding agents on one machine all use the same GitHub login, so they share every GitHub rate-limit
-bucket. One agent looping searches, or five subagents searching in parallel, can lock every session
-out until the limit resets. `gh-tollbooth` is a small command that agents call instead of `gh api`
-or `curl`. It talks to the GitHub API directly, with the login the [GitHub CLI](https://cli.github.com)
-already has:
+## Overview
 
-- **One at a time.** A machine-wide lock and per-bucket spacing turn every agent's calls into one
-  request stream.
-- **Shared rate-limit handling.** It reads GitHub's status code and rate-limit headers. When GitHub
-  reports a limit, every agent on the machine waits or stops with a clear exit code.
-- **Read-only.** `call` sends only REST GET/HEAD requests and GraphQL queries.
-- **Cheap research.** `sweep` batches repo searches into GraphQL requests, `rank` merges and sorts
-  the results offline, and `repos` fetches details and READMEs for a shortlist.
-- **Per-agent budgets.** `--as LABEL --budget N` caps the GitHub requests a subagent makes.
+- Agents on one machine use the same GitHub login, so they share every rate limit: one agent in a loop, or five subagents searching at once, can lock every session out until the limit resets.
+- gh-tollbooth lets one request through at a time, with a gap between calls, so all the agents’ calls become one stream.
+- When GitHub reports a limit on a shared bucket, every agent on the machine waits or stops with a clear exit code.
+- It only reads: it never asks GitHub to change anything.
+
+Through gh-tollbooth an agent can only read from GitHub’s API: it can’t write to GitHub, reach another host, slip a local file into a request, see the token, or hide text in what gh-tollbooth prints.
+
+- The promises matter to anyone who lets an agent run gh-tollbooth without asking, for example with a `Bash(gh-tollbooth *)` allow rule in Claude Code.
+- It is not a sandbox: an agent that can run `gh` or `curl` directly goes around it.
+- It checks the arguments an agent passes, and trusts the environment it runs in.
 
 It ships as an agent skill: [SKILL.md](SKILL.md) teaches the agent when and how to use it.
+
+## Example
+
+**What goes in**
+
+```sh
+printf 'cli\ttopic:cli language:go stars:>=500\n' > q.tsv
+gh-tollbooth sweep q.tsv > raw.jsonl
+gh-tollbooth rank raw.jsonl --top 20 --format md
+```
+
+**What comes out**
+
+```
+| Stars | Hits | Pushed | Fetched | Repo | Lang | Slices | Description |
+|---:|---:|---|---|---|---|---|---|
+| 18,400 | 2 | 2026-11-01 | 2026-11-20 | [o/a](https://github.com/o/a) | Python | x,y | about o/a |
+```
+
+*The commands come from the README. The table row shows what `rank --format md` prints, taken from the project’s tests, so the repository has a test name (`o/a`).*
 
 ## Requirements
 
@@ -122,6 +140,37 @@ What it does not promise:
 
 The guard's attack cases are in [tests/test_guard.py](tests/test_guard.py). How the guard and the rest
 work, and the known limits: [docs/design.md](docs/design.md).
+
+## Documentation
+
+The gh-tollbooth wiki explains the project at four depths, from what it does to its code. Read it at <https://pablojaku.github.io/gh-tollbooth/>, or as one PDF: [gh-tollbooth-wiki.pdf](https://pablojaku.github.io/gh-tollbooth/gh-tollbooth-wiki.pdf).
+
+### L0 · What
+
+- [What does gh-tollbooth do for agents that research GitHub?](https://pablojaku.github.io/gh-tollbooth/what-is-gh-tollbooth.html): One polite, shared, read-only line to GitHub for every AI agent on a machine.
+- [What can an agent do, and not do, through gh-tollbooth?](https://pablojaku.github.io/gh-tollbooth/what-the-guard-promises.html): What the guard promises to whoever lets agents run gh-tollbooth, and what it leaves to them.
+
+### L1 · Concepts
+
+- [What are GitHub's rate-limit buckets, and why do all agents on a machine share them?](https://pablojaku.github.io/gh-tollbooth/rate-limit-buckets.html): GitHub counts requests per login in separate buckets, so every agent with that login drains the same ones.
+- [How do agents on one machine take turns calling GitHub?](https://pablojaku.github.io/gh-tollbooth/taking-turns.html): A machine-wide lock lets one request through at a time, and a gap per bucket spaces the requests out.
+- [What is a budget, and what can't it stop?](https://pablojaku.github.io/gh-tollbooth/budgets.html): A cooperative cap on the GitHub requests one label makes in about a day.
+- [Why does gh-tollbooth search for repositories through GraphQL, a few searches per request?](https://pablojaku.github.io/gh-tollbooth/batched-graphql-search.html): Several repository searches in one GraphQL request cost about one point and spare the 30-a-minute search bucket.
+- [What does each exit code tell an agent to do?](https://pablojaku.github.io/gh-tollbooth/exit-codes.html): Seven exit codes, each with one meaning and one next step: 75 means stop, 76 means retry once.
+- [What is a hidden character, and why does gh-tollbooth refuse, mark or strip it?](https://pablojaku.github.io/gh-tollbooth/hidden-characters.html): Characters a person can't see but a model still reads: refused coming in, shown as ? going out, removed from owner text.
+
+### L2 · Architecture
+
+- [How does gh-tollbooth tell a rate limit from an error, and when does it wait or stop?](https://pablojaku.github.io/gh-tollbooth/rate-limit-handling.html): classify() reads the status code and headers, never error text; short waits are slept, long ones end in exit 75.
+- [What happens to one request, from the command to GitHub and back?](https://pablojaku.github.io/gh-tollbooth/request-path.html): A Caller starts the deadline, takes one turn through the throttle, sends the request and reads the answer.
+- [What do agents share on disk, and how does it stay consistent?](https://pablojaku.github.io/gh-tollbooth/shared-state.html): One folder with a lock file and one SQLite file, changed one short transaction at a time; a request is two writes.
+- [How do sweep, rank and repos turn queries into a shortlist?](https://pablojaku.github.io/gh-tollbooth/research-pipeline.html): sweep writes one row per hit, rank merges the rows offline, and repos fetches details for the top of the list.
+- [How does the call command make sure a request can only read?](https://pablojaku.github.io/gh-tollbooth/read-only-guard.html): A fail-closed guard turns gh api's arguments into one GET, HEAD or GraphQL query, and the HTTP layer checks again.
+
+### L3 · Code
+
+- [Which module does what, and which calls which?](https://pablojaku.github.io/gh-tollbooth/module-map.html): Twelve Python modules in scripts/, each hiding one thing, started by a bash script through uv.
+- [How is gh-tollbooth installed, started and configured?](https://pablojaku.github.io/gh-tollbooth/settings-and-install.html): Clone it, link the script onto PATH, and change four TOLLBOOTH\_\* variables if the defaults don't fit.
 
 ## Tests
 
