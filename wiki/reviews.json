@@ -1,50 +1,50 @@
 {
   "version": 1,
   "reviews": {
-    "177de0c6c0": {
+    "5077d3b887": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagents (pre-review of the drafts)",
+      "date": "2026-11-29",
       "page": "what-is-gh-tollbooth",
       "claim": "gh-tollbooth is a small command that AI agents run instead of `gh api` or `curl`, so that every agent on one machine shares one polite, read-only request stream to GitHub.",
-      "source": "README.md:3-3@b73fd53, README.md:7-9@b73fd53"
+      "source": "SKILL.md:7-8@4fe5dde, SKILL.md:13-15@4fe5dde, SKILL.md:100-100@4fe5dde, scripts/tollbooth_cli.py:142-142@4fe5dde"
     },
-    "0f30e8c296": {
+    "ecaa327b68": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagents (pre-review of the drafts)",
+      "date": "2026-11-29",
       "page": "what-is-gh-tollbooth",
       "claim": "Agents on one machine use the same GitHub login, so they share every rate limit: one agent in a loop, or five subagents searching at once, can lock every session out until the limit resets.",
-      "source": "README.md:5-7@b73fd53"
+      "source": "SKILL.md:13-15@4fe5dde, docs/design.md:102-102@4fe5dde"
     },
-    "be2fafe36c": {
+    "49f1d35663": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagents (pre-review of the drafts)",
+      "date": "2026-11-29",
       "page": "what-is-gh-tollbooth",
       "claim": "gh-tollbooth lets one request through at a time, with a gap between calls, so all the agents’ calls become one stream.",
-      "source": "README.md:11-12@b73fd53"
+      "source": "docs/design.md:49-54@4fe5dde"
     },
-    "dd3b975894": {
+    "869da0d651": {
       "verdict": "supported",
-      "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "note": "Shared bucket: [10] 107-108 and [9] 101-102. Every agent on the machine: [9] 101, [11] 187-188, [12] 69-72 (machine-wide lock, state.db is the only shared state). Waits: [11] 188. Stops with exit 75: [8] 117-118, [10] 109.",
+      "by": "Claude Opus 5.5 reviewer subagents (pre-review of the drafts)",
+      "date": "2026-11-29",
       "page": "what-is-gh-tollbooth",
-      "claim": "When GitHub reports a limit, every agent on the machine waits or stops with a clear exit code.",
-      "source": "README.md:13-14@b73fd53"
+      "claim": "When GitHub reports a limit on a shared bucket, every agent on the machine waits or stops with a clear exit code.",
+      "source": "docs/design.md:112-118@4fe5dde, docs/design.md:101-102@4fe5dde, docs/design.md:107-109@4fe5dde, scripts/tollbooth_throttle.py:187-188@4fe5dde, docs/design.md:69-71@4fe5dde"
     },
-    "7ec800f7fb": {
+    "a4f5cac385": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagents (pre-review of the drafts)",
+      "date": "2026-11-29",
       "page": "what-is-gh-tollbooth",
       "claim": "It only reads: it never asks GitHub to change anything.",
-      "source": "README.md:15-15@b73fd53"
+      "source": "docs/design.md:149-150@4fe5dde, docs/design.md:155-156@4fe5dde, docs/design.md:172-173@4fe5dde, scripts/tollbooth_http.py:3-5@4fe5dde"
     },
     "c30eb564aa": {
       "verdict": "supported",
@@ -64,14 +64,14 @@
       "claim": "Each agent runs the `gh-tollbooth` command.",
       "source": "scripts/gh-tollbooth:2-6@b73fd53"
     },
-    "a27dc1153f": {
+    "0ce22130d0": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "what-is-gh-tollbooth",
       "claim": "What the agents share lives in one folder: the turn-taking lock, the rate-limit blocks, the budgets and a log of recent calls.",
-      "source": "README.md:72-74@b73fd53, docs/design.md:47-48@b73fd53"
+      "source": "README.md:72-74@2be55f2, docs/design.md:69-74@2be55f2"
     },
     "3480d08286": {
       "verdict": "supported",
@@ -109,14 +109,14 @@
       "claim": "Each line of `q.tsv` is a slice, a tab and a search query; the slice names the part of the topic the query covers.",
       "source": "README.md:57-57@b73fd53"
     },
-    "00bc4e9066": {
+    "7da7599b71": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagents (pre-review of the drafts)",
+      "date": "2026-11-29",
       "page": "what-is-gh-tollbooth",
       "claim": "`sweep` sends many searches in a few requests, and `rank` merges and sorts the results without asking GitHub again.",
-      "source": "README.md:16-17@b73fd53"
+      "source": "scripts/tollbooth_cli.py:223-223@4fe5dde, scripts/tollbooth_cli.py:275-275@4fe5dde"
     },
     "1d1bf5a6d9": {
       "verdict": "supported",
@@ -127,14 +127,14 @@
       "claim": "GitHub answers `403` with `X-RateLimit-Remaining: 0` and a reset time.",
       "source": "tests/test_cli.py:291-294@b73fd53"
     },
-    "f0746018cc": {
+    "2bac3684d6": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "what-is-gh-tollbooth",
       "claim": "`stdout: {\"message\": \"API rate limit exceeded\"} stderr: gh-tollbooth: <bucket> is rate-limited until HH:MM:SS. Stop and report; do not retry in a loop. exit: 75`",
-      "source": "tests/test_cli.py:295-296@b73fd53, scripts/tollbooth_throttle.py:115-119@b73fd53, scripts/tollbooth_core.py:48-48@b73fd53, scripts/tollbooth_cli.py:101-103@b73fd53, scripts/tollbooth_throttle.py:287-289@b73fd53"
+      "source": "tests/test_cli.py:294-297@2be55f2, scripts/tollbooth_throttle.py:73-77@2be55f2, scripts/tollbooth_core.py:48-48@2be55f2, scripts/tollbooth_cli.py:101-103@2be55f2, scripts/tollbooth_throttle.py:222-223@2be55f2"
     },
     "2735d13b1a": {
       "verdict": "supported",
@@ -172,23 +172,23 @@
       "claim": "Never",
       "source": "scripts/tollbooth_cli.py:275-275@b73fd53"
     },
-    "9524973c6a": {
+    "401ee3e2d6": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagents (pre-review of the drafts)",
+      "date": "2026-11-29",
       "page": "what-is-gh-tollbooth",
       "claim": "Once per batch",
-      "source": "scripts/tollbooth_cli.py:304-304@b73fd53, README.md:17-17@b73fd53, scripts/tollbooth_repos.py:5-5@b73fd53, scripts/tollbooth_repos.py:78-79@b73fd53"
+      "source": "scripts/tollbooth_cli.py:304-304@4fe5dde, SKILL.md:62-62@4fe5dde, scripts/tollbooth_repos.py:5-5@4fe5dde, scripts/tollbooth_repos.py:78-79@4fe5dde"
     },
-    "24a9cd00b0": {
+    "6ad443ee1f": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagents (pre-review of the drafts)",
+      "date": "2026-11-29",
       "page": "what-is-gh-tollbooth",
       "claim": "A subagent can be given its own cap: `--as LABEL --budget N` limits the GitHub requests it makes.",
-      "source": "README.md:18-18@b73fd53"
+      "source": "docs/design.md:58-58@4fe5dde, docs/design.md:60-61@4fe5dde"
     },
     "0aef3e5a01": {
       "verdict": "supported",
@@ -325,14 +325,14 @@
       "claim": "`stderr: gh-tollbooth: only GraphQL query operations are allowed in gh-tollbooth (found: mutation) exit: 2`",
       "source": "scripts/tollbooth_guard.py:87-88@b73fd53, scripts/tollbooth_guard.py:59-60@b73fd53, scripts/tollbooth_guard.py:70-73@b73fd53, scripts/tollbooth_core.py:48-48@b73fd53, scripts/tollbooth_cli.py:101-103@b73fd53"
     },
-    "8a2bb4c08c": {
+    "8fc7bea1d2": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "what-the-guard-promises",
       "claim": "Nothing reaches GitHub, nothing is printed on stdout, and the label is not charged for the request.",
-      "source": "tests/test_cli.py:262-266@b73fd53"
+      "source": "tests/test_cli.py:263-267@2be55f2"
     },
     "1b3e0bd54b": {
       "verdict": "supported",
@@ -478,14 +478,14 @@
       "claim": "`gh-tollbooth status` shows the live counts, and GitHub doesn’t charge for it.",
       "source": "SKILL.md:24-25@b73fd53"
     },
-    "b77020d846": {
+    "0a35ae4c65": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "rate-limit-buckets",
-      "claim": "A primary limit: one bucket’s own count is used up. GitHub answers 403 or 429 with `X-RateLimit-Remaining: 0`, and the bucket named in `X-RateLimit-Resource` waits until `X-RateLimit-Reset`.",
-      "source": "docs/design.md:97-97@b73fd53"
+      "claim": "A primary limit: one bucket’s own count is used up. GitHub answers 403 or 429 with `X-RateLimit-Remaining: 0`, and the bucket named in `X-RateLimit-Resource` waits until `X-RateLimit-Reset`, counted on GitHub’s own clock (the answer’s `Date` header) plus 2 s.",
+      "source": "docs/design.md:102-102@2be55f2, docs/design.md:110-111@2be55f2, scripts/tollbooth_http.py:307-307@2be55f2"
     },
     "aedd842784": {
       "verdict": "supported",
@@ -586,68 +586,68 @@
       "claim": "The gap is slept outside the lock, and waiters try the lock every 0.2 s, so an agent that arrives during a long sweep gets in between the sweep’s requests.",
       "source": "docs/design.md:48-50@b73fd53"
     },
-    "95eb517edb": {
+    "3f04785592": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "taking-turns",
       "claim": "There is no queue, so turn order is not first-come.",
-      "source": "docs/design.md:50-50@b73fd53"
+      "source": "docs/design.md:51-52@2be55f2"
     },
-    "37e3dd709b": {
+    "02f56a5785": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "taking-turns",
       "claim": "Message 1 \"sleeps its gap\": Agent A first sleeps out the bucket’s call gap, without holding the lock.",
-      "source": "scripts/tollbooth_throttle.py:291-295@b73fd53, scripts/tollbooth_throttle.py:217-218@b73fd53"
+      "source": "scripts/tollbooth_throttle.py:225-229@2be55f2, scripts/tollbooth_throttle.py:148-149@2be55f2"
     },
-    "47bedbf2c5": {
+    "8ea28d3c66": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "taking-turns",
-      "claim": "Message 2 \"takes the lock\": Then it takes the lock, giving up at its deadline.",
-      "source": "scripts/tollbooth_throttle.py:211-213@b73fd53, scripts/tollbooth_throttle.py:304-304@b73fd53"
+      "claim": "Message 2 \"takes the lock\": Then it takes the lock, giving up at `start_by`, the last moment a request can start, which is before its deadline.",
+      "source": "scripts/tollbooth_throttle.py:143-145@2be55f2, scripts/tollbooth_throttle.py:239-239@2be55f2, scripts/tollbooth_throttle.py:87-100@2be55f2"
     },
-    "cc49c41e79": {
+    "608fd37176": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "taking-turns",
       "claim": "Message 3 \"tries every 0.2 s\": Agent B finds the lock held and tries again every 0.2 s. After 5 s of waiting it prints one “waiting” line on stderr.",
-      "source": "scripts/tollbooth_throttle.py:39-40@b73fd53, scripts/tollbooth_throttle.py:224-236@b73fd53"
+      "source": "scripts/tollbooth_throttle.py:28-29@2be55f2, scripts/tollbooth_throttle.py:153-167@2be55f2"
     },
-    "4b6846d8c4": {
+    "2b9f1b9f6e": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "taking-turns",
-      "claim": "Message 4 \"request\": Under the lock, A charges its label and sends the request.",
-      "source": "scripts/tollbooth_throttle.py:313-316@b73fd53"
+      "claim": "Message 4 \"request\": Under the lock, A first records its start: it charges its label, marks the bucket’s call time and logs the call with status 0. Then it sends the request. A request killed from here on stays charged, spaced and logged.",
+      "source": "scripts/tollbooth_throttle.py:247-255@2be55f2, scripts/tollbooth_state.py:154-171@2be55f2"
     },
-    "28e0971104": {
+    "d9b41c88eb": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "taking-turns",
-      "claim": "Message 6 \"lets go\": A records the bucket’s last call time, writes the call log, and lets go of the lock.",
-      "source": "scripts/tollbooth_throttle.py:321-329@b73fd53, scripts/tollbooth_throttle.py:385-399@b73fd53, scripts/tollbooth_throttle.py:241-244@b73fd53"
+      "claim": "Message 6 \"lets go\": A records the answer: the bucket’s last call time again, and the status and seconds in its log row. Then it lets go of the lock.",
+      "source": "scripts/tollbooth_throttle.py:256-259@2be55f2, scripts/tollbooth_state.py:173-197@2be55f2, scripts/tollbooth_throttle.py:172-175@2be55f2"
     },
-    "c79b7910af": {
+    "1f1618939a": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "taking-turns",
       "claim": "Message 7 \"takes the lock\": B gets the lock. A has just used the bucket, so B sleeps the new gap under the lock when it is 2.5 s or less. A longer gap, such as code search’s 6.5 s, makes B let go and take its turn again.",
-      "source": "scripts/tollbooth_throttle.py:309-312@b73fd53, scripts/tollbooth_throttle.py:43-43@b73fd53, scripts/tollbooth_throttle.py:47-47@b73fd53, scripts/tollbooth_throttle.py:264-269@b73fd53"
+      "source": "scripts/tollbooth_throttle.py:245-248@2be55f2, scripts/tollbooth_throttle.py:32-32@2be55f2, scripts/tollbooth_throttle.py:35-35@2be55f2, scripts/tollbooth_throttle.py:196-201@2be55f2"
     },
     "361e97403e": {
       "verdict": "supported",
@@ -667,14 +667,23 @@
       "claim": "That keeps a command inside the 120 s default timeout of Claude Code’s Bash tool.",
       "source": "SKILL.md:127-128@b73fd53"
     },
-    "f9f8c9e2b1": {
+    "19dcce6acc": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "taking-turns",
-      "claim": "An agent that can’t get the lock before its deadline stops with exit 76: gh-tollbooth is busy, not rate-limited, so it waits a minute and retries once.",
-      "source": "scripts/tollbooth_throttle.py:237-238@b73fd53, scripts/tollbooth_throttle.py:110-112@b73fd53, scripts/tollbooth_core.py:48-48@b73fd53"
+      "claim": "No request starts with less than 15 s left, or half the deadline if that is shorter, and the wait for the lock ends at that moment too.",
+      "source": "docs/design.md:119-121@2be55f2, scripts/tollbooth_throttle.py:30-30@2be55f2, scripts/tollbooth_throttle.py:99-100@2be55f2"
+    },
+    "539c9dc2fe": {
+      "verdict": "supported",
+      "note": "",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
+      "page": "taking-turns",
+      "claim": "An agent that can’t get the lock by then stops with exit 76: gh-tollbooth is busy, not rate-limited, so it waits a minute and retries once.",
+      "source": "scripts/tollbooth_throttle.py:168-169@2be55f2, scripts/tollbooth_core.py:57-60@2be55f2, scripts/tollbooth_core.py:48-48@2be55f2"
     },
     "a2cbaf1177": {
       "verdict": "supported",
@@ -694,14 +703,14 @@
       "claim": "If the lock file is deleted while it is held, a later agent can’t see the holder, and the two overlap once.",
       "source": "docs/design.md:272-272@b73fd53"
     },
-    "1f3613b035": {
+    "27f8171d28": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "taking-turns",
       "claim": "Turn-taking binds only agents that go through gh-tollbooth: raw `gh` or `curl` calls bypass it.",
-      "source": "docs/design.md:267-267@b73fd53"
+      "source": "docs/design.md:274-275@2be55f2"
     },
     "84a95175d3": {
       "verdict": "supported",
@@ -730,23 +739,23 @@
       "claim": "An orchestrator uses budgets to split what is left of GitHub’s limit among its subagents, for example 4 agents × 25 calls.",
       "source": "SKILL.md:150-150@b73fd53"
     },
-    "c81ac6432b": {
+    "539aac8826": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "budgets",
       "claim": "A request is charged just before it is sent, so a killed process still pays.",
-      "source": "docs/design.md:57-58@b73fd53"
+      "source": "docs/design.md:59-60@2be55f2, scripts/tollbooth_throttle.py:248-252@2be55f2"
     },
-    "bd5363707c": {
+    "9e0a8934f3": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "budgets",
       "claim": "The budget is checked again under the lock, so parallel calls can’t overrun it.",
-      "source": "docs/design.md:58-59@b73fd53"
+      "source": "docs/design.md:60-61@2be55f2, scripts/tollbooth_throttle.py:243-244@2be55f2"
     },
     "44431ac10d": {
       "verdict": "supported",
@@ -757,50 +766,50 @@
       "claim": "It is cooperative: it can’t stop an agent that drops `--budget`, picks another label or calls GitHub another way.",
       "source": "docs/design.md:62-63@b73fd53"
     },
-    "ce0f19eb5b": {
+    "0740f56c24": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "budgets",
       "claim": "Scope: Requests made through gh-tollbooth under a label other than `anon`.",
-      "source": "docs/design.md:59-60@b73fd53, scripts/tollbooth_loop.py:37-41@b73fd53"
+      "source": "docs/design.md:61-62@2be55f2, scripts/tollbooth_loop.py:38-41@2be55f2"
     },
-    "583a24d01e": {
+    "854b136043": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "budgets",
-      "claim": "Each request adds one charge to its label’s row for the current wall-clock hour, in `state.db`.",
-      "source": "scripts/tollbooth_throttle.py:419-427@b73fd53, scripts/tollbooth_throttle.py:209-209@b73fd53"
+      "claim": "`State.start()` adds one charge to the label’s row for the current wall-clock hour, in `state.db`. The same write also marks the bucket’s call time and adds the request’s log row, so the three happen together or not at all.",
+      "source": "scripts/tollbooth_state.py:154-171@2be55f2, scripts/tollbooth_throttle.py:248-248@2be55f2, scripts/tollbooth_state.py:231-232@2be55f2, scripts/tollbooth_state.py:243-245@2be55f2, scripts/tollbooth_state.py:113-119@2be55f2"
     },
-    "c547607c9b": {
+    "8c36a45b1e": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "budgets",
-      "claim": "The same write deletes charges older than the window.",
-      "source": "scripts/tollbooth_throttle.py:424-424@b73fd53"
+      "claim": "That write also deletes charges older than the window.",
+      "source": "scripts/tollbooth_state.py:163-163@2be55f2"
     },
-    "02da9cb4ea": {
+    "0720772159": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "budgets",
       "claim": "The count adds up the charges of this hour and the 24 before it. The hour after counts too, in case the clock stepped.",
-      "source": "scripts/tollbooth_throttle.py:429-435@b73fd53, scripts/tollbooth_throttle.py:51-51@b73fd53"
+      "source": "scripts/tollbooth_state.py:211-214@2be55f2, scripts/tollbooth_state.py:41-41@2be55f2"
     },
-    "1104c8ee48": {
+    "487d645176": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "budgets",
       "claim": "A request is refused once the count reaches the budget.",
-      "source": "scripts/tollbooth_throttle.py:285-286@b73fd53"
+      "source": "scripts/tollbooth_throttle.py:243-244@2be55f2"
     },
     "3d45ef9143": {
       "verdict": "supported",
@@ -811,23 +820,23 @@
       "claim": "Because hours are counted whole, the window is 24 to 25 hours long.",
       "source": "docs/design.md:56-57@b73fd53"
     },
-    "7367dec86f": {
+    "4312da5174": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "budgets",
       "claim": "`gh-tollbooth call --as lab --budget 1 --no-cache -- api repos/o/r gh-tollbooth call --as lab --budget 1 --no-cache -- api repos/o/r`",
-      "source": "tests/test_cli.py:282-285@b73fd53"
+      "source": "tests/test_cli.py:284-286@2be55f2"
     },
-    "44e2a037be": {
+    "35ac8ae072": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "budgets",
       "claim": "`first: exit 0 second: gh-tollbooth: the budget of 1 GitHub calls for 'lab' is used up. Stop querying and report what you have. exit 4, nothing sent`",
-      "source": "tests/test_cli.py:284-289@b73fd53, scripts/tollbooth_throttle.py:122-124@b73fd53, scripts/tollbooth_core.py:48-48@b73fd53"
+      "source": "tests/test_cli.py:285-290@2be55f2, scripts/tollbooth_throttle.py:81-82@2be55f2, scripts/tollbooth_core.py:48-48@2be55f2, scripts/tollbooth_cli.py:101-103@2be55f2"
     },
     "f050298fc1": {
       "verdict": "supported",
@@ -1207,32 +1216,59 @@
       "claim": "Wait a minute and retry once; if it happens again, stop and report",
       "source": "SKILL.md:126-129@b73fd53"
     },
-    "c8a451d6a4": {
+    "ab6f5739be": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "exit-codes",
       "claim": "Each request has a deadline, and every wait asks it first. When a wait doesn’t fit, the deadline picks the code: 75 when the wait is for a rate limit, 76 when it isn’t.",
-      "source": "scripts/tollbooth_throttle.py:152-156@b73fd53"
+      "source": "scripts/tollbooth_throttle.py:90-91@2be55f2, scripts/tollbooth_throttle.py:117-120@2be55f2"
     },
-    "e258b0f932": {
+    "856ed1e6ba": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
+      "page": "exit-codes",
+      "claim": "A wait fits only if a request can still start after it, by `start_by`: the deadline minus 15 s, or half the deadline if that is shorter.",
+      "source": "scripts/tollbooth_throttle.py:91-93@2be55f2, scripts/tollbooth_throttle.py:106-108@2be55f2, scripts/tollbooth_throttle.py:30-30@2be55f2"
+    },
+    "4e93d7b8bf": {
+      "verdict": "supported",
+      "note": "",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
+      "page": "exit-codes",
+      "claim": "The wait for the lock ends at that same moment, and that is exit 76 as well.",
+      "source": "scripts/tollbooth_throttle.py:239-239@2be55f2, scripts/tollbooth_throttle.py:168-169@2be55f2"
+    },
+    "9678e196a2": {
+      "verdict": "supported",
+      "note": "",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
+      "page": "exit-codes",
+      "claim": "Every 76 is built by one function, `busy()` in `tollbooth_core`.",
+      "source": "scripts/tollbooth_core.py:57-60@2be55f2, scripts/tollbooth_core.py:48-48@2be55f2, scripts/tollbooth_throttle.py:120-120@2be55f2, scripts/tollbooth_throttle.py:169-169@2be55f2, scripts/tollbooth_throttle.py:214-214@2be55f2, scripts/tollbooth_state.py:266-266@2be55f2"
+    },
+    "f09b9052e5": {
+      "verdict": "supported",
+      "note": "",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "exit-codes",
       "claim": "In the multi-agent playbook, an exit 75 makes the orchestrator cancel the subagents that haven’t started, since they would hit the same wall.",
-      "source": "SKILL.md:160-161@b73fd53"
+      "source": "SKILL.md:160-161@2be55f2"
     },
-    "3d1d4e6c9b": {
+    "0803231a0b": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "exit-codes",
       "claim": "An exit 76 only means gh-tollbooth was busy: that agent retries once later, and nothing is cancelled.",
-      "source": "SKILL.md:161-162@b73fd53"
+      "source": "SKILL.md:161-162@2be55f2"
     },
     "025cb71147": {
       "verdict": "supported",
@@ -1468,32 +1504,32 @@
       "claim": "A call sleeps through a wait of up to `TOLLBOOTH_MAX_WAIT`, 60 s by default, with the lock released; a longer wait exits 75 at once.",
       "source": "docs/design.md:110-110@b73fd53, scripts/tollbooth_core.py:45-45@b73fd53"
     },
-    "ca54830812": {
+    "7efc56ac34": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "rate-limit-handling",
       "claim": "A call takes at most 4 rate-limited answers; the fourth exits 75.",
-      "source": "scripts/tollbooth_throttle.py:46-46@b73fd53, scripts/tollbooth_throttle.py:273-276@b73fd53"
+      "source": "scripts/tollbooth_throttle.py:34-34@2be55f2, scripts/tollbooth_throttle.py:207-211@2be55f2"
     },
-    "2eef178aac": {
+    "c2b940b69c": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "rate-limit-handling",
       "claim": "A permission 403, a 404, or GraphQL data next to a NOT_FOUND error is not a limit: it goes back to the command as it is.",
-      "source": "scripts/tollbooth_http.py:279-279@b73fd53, scripts/tollbooth_http.py:288-289@b73fd53, scripts/tollbooth_loop.py:86-88@b73fd53"
+      "source": "scripts/tollbooth_http.py:294-294@2be55f2, scripts/tollbooth_http.py:303-304@2be55f2, scripts/tollbooth_loop.py:79-82@2be55f2, scripts/tollbooth_loop.py:121-121@2be55f2, scripts/tollbooth_throttle.py:203-204@2be55f2"
     },
-    "230b1f714f": {
+    "1ce5a631c7": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "rate-limit-handling",
       "claim": "A 403 or 429, or a spent GraphQL 200, with `X-RateLimit-Remaining: 0` and a reset time: a primary limit, with a wait until 2 s after the reset.",
-      "source": "scripts/tollbooth_http.py:288-292@b73fd53"
+      "source": "scripts/tollbooth_http.py:303-307@2be55f2"
     },
     "d1c6fc11d2": {
       "verdict": "supported",
@@ -1504,32 +1540,32 @@
       "claim": "`Retry-After` on a 403, a 429 or a GraphQL 200, or a 429 without the headers, or a 403 that links GitHub’s secondary-limit page: every bucket waits.",
       "source": "scripts/tollbooth_http.py:285-287@b73fd53, scripts/tollbooth_http.py:293-294@b73fd53, scripts/tollbooth_loop.py:119-120@b73fd53"
     },
-    "3dc8c83d31": {
+    "1e605e608e": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "rate-limit-handling",
-      "claim": "A 502 or 504 means GitHub stopped working on the request: exit 3, with advice to make a GraphQL query lighter.",
-      "source": "scripts/tollbooth_http.py:283-284@b73fd53, scripts/tollbooth_loop.py:124-129@b73fd53, scripts/tollbooth_core.py:48-48@b73fd53"
+      "claim": "A 502 or 504 means GitHub stopped working on the request. It is classified once, in the request’s `send`, and comes back as a `Stop`: the turn raises it at once as exit 3, with advice to make a GraphQL query lighter.",
+      "source": "scripts/tollbooth_http.py:298-299@2be55f2, scripts/tollbooth_loop.py:80-81@2be55f2, scripts/tollbooth_loop.py:124-129@2be55f2, scripts/tollbooth_throttle.py:205-206@2be55f2, scripts/tollbooth_core.py:48-48@2be55f2"
     },
-    "00a7be61a6": {
+    "f70346cfed": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "rate-limit-handling",
       "claim": "Diagram box: Rate limit?",
-      "source": "scripts/tollbooth_http.py:269-295@b73fd53"
+      "source": "scripts/tollbooth_http.py:282-310@2be55f2"
     },
-    "f864b4c106": {
+    "16b015788c": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "rate-limit-handling",
-      "claim": "Until the reset time plus 2 s, and at least 1 s",
-      "source": "scripts/tollbooth_http.py:292-292@b73fd53"
+      "claim": "Until the reset time plus 2 s, measured from the `Date` header of GitHub’s answer (the local clock if it has none that parses), and at least 1 s",
+      "source": "scripts/tollbooth_http.py:271-279@2be55f2, scripts/tollbooth_http.py:307-307@2be55f2"
     },
     "cc624e3b9c": {
       "verdict": "supported",
@@ -1540,32 +1576,32 @@
       "claim": "That many seconds, and at least 1 s",
       "source": "scripts/tollbooth_http.py:287-287@b73fd53"
     },
-    "2eebe95f6a": {
+    "c4c4331ff1": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "rate-limit-handling",
-      "claim": "A shared backoff: 60 s, doubled on each such answer to any agent, and reset by any answer that is not a limit",
-      "source": "scripts/tollbooth_throttle.py:406-415@b73fd53, scripts/tollbooth_throttle.py:45-45@b73fd53, scripts/tollbooth_throttle.py:395-396@b73fd53"
+      "claim": "A shared backoff: 60 s, doubled on each such answer to any agent, and reset only by a clean answer, one that is neither a limit nor a 502 or 504",
+      "source": "scripts/tollbooth_state.py:178-181@2be55f2, scripts/tollbooth_state.py:222-229@2be55f2, scripts/tollbooth_state.py:38-38@2be55f2, scripts/tollbooth_throttle.py:257-258@2be55f2"
     },
-    "6c591a8e81": {
+    "2d7081bafc": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "rate-limit-handling",
       "claim": "Every wait is cut to 3,600 s before it is recorded, since GitHub’s limits reset hourly.",
-      "source": "scripts/tollbooth_throttle.py:325-325@b73fd53, scripts/tollbooth_throttle.py:49-49@b73fd53"
+      "source": "scripts/tollbooth_state.py:191-191@2be55f2, scripts/tollbooth_state.py:39-39@2be55f2"
     },
-    "65789fc5ef": {
+    "dab2735383": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "rate-limit-handling",
       "claim": "So the first secondary limit without `Retry-After` blocks every bucket for 60 s, and the call sleeps and tries again if that fits its deadline. The second is 120 s, over `TOLLBOOTH_MAX_WAIT`, so the call exits 75 at once.",
-      "source": "docs/design.md:106-109@b73fd53"
+      "source": "docs/design.md:112-116@2be55f2"
     },
     "b18d9e2e3a": {
       "verdict": "supported",
@@ -1576,32 +1612,41 @@
       "claim": "The wait is longer than `TOLLBOOTH_MAX_WAIT`: exit 75.",
       "source": "scripts/tollbooth_throttle.py:182-183@b73fd53, scripts/tollbooth_core.py:48-48@b73fd53"
     },
-    "d5762bf57a": {
+    "916ee42ff1": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "rate-limit-handling",
       "claim": "It is the fourth rate-limited answer: exit 75, whatever the wait.",
-      "source": "scripts/tollbooth_throttle.py:46-46@b73fd53, scripts/tollbooth_throttle.py:275-276@b73fd53, scripts/tollbooth_core.py:48-48@b73fd53"
+      "source": "scripts/tollbooth_throttle.py:34-34@2be55f2, scripts/tollbooth_throttle.py:209-210@2be55f2, scripts/tollbooth_core.py:48-48@2be55f2"
     },
-    "615c6abdc9": {
+    "e3d649d44d": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "rate-limit-handling",
       "claim": "The limit is on a counter gh-tollbooth doesn’t track: the limit names no tracked bucket, and the call stops with exit 75.",
-      "source": "scripts/tollbooth_loop.py:115-118@b73fd53, scripts/tollbooth_throttle.py:275-276@b73fd53, scripts/tollbooth_throttle.py:115-119@b73fd53, scripts/tollbooth_core.py:48-48@b73fd53"
+      "source": "scripts/tollbooth_loop.py:115-118@2be55f2, scripts/tollbooth_throttle.py:209-210@2be55f2, scripts/tollbooth_throttle.py:42-43@2be55f2, scripts/tollbooth_core.py:48-48@2be55f2"
     },
-    "5834a4f19c": {
+    "a5e2870575": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "rate-limit-handling",
-      "claim": "After the wait, less than 15 s would be left before the deadline, or half the deadline if that is shorter: exit 75 for a rate-limit wait, 76 for any other.",
-      "source": "scripts/tollbooth_throttle.py:168-185@b73fd53, scripts/tollbooth_throttle.py:41-41@b73fd53"
+      "claim": "After the wait, less than 15 s would be left before the deadline, or half the deadline if that is shorter: exit 75 for a rate-limit wait, 76 for any other. Waiting for the lock ends at that same moment, with exit 76.",
+      "source": "scripts/tollbooth_throttle.py:99-108@2be55f2, scripts/tollbooth_throttle.py:117-120@2be55f2, scripts/tollbooth_throttle.py:30-30@2be55f2, scripts/tollbooth_throttle.py:239-239@2be55f2, scripts/tollbooth_throttle.py:168-169@2be55f2, scripts/tollbooth_core.py:46-48@2be55f2, scripts/tollbooth_throttle.py:90-91@2be55f2"
+    },
+    "be5c7e0af4": {
+      "verdict": "supported",
+      "note": "",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
+      "page": "rate-limit-handling",
+      "claim": "GitHub answers 502 or 504: exit 3, with no wait and no block, and the shared backoff keeps its count.",
+      "source": "scripts/tollbooth_throttle.py:205-206@2be55f2, scripts/tollbooth_throttle.py:256-258@2be55f2, scripts/tollbooth_core.py:48-48@2be55f2, scripts/tollbooth_loop.py:80-81@2be55f2, scripts/tollbooth_loop.py:124-129@2be55f2, scripts/tollbooth_http.py:298-299@2be55f2"
     },
     "6f316811df": {
       "verdict": "supported",
@@ -1630,23 +1675,23 @@
       "claim": "A 403′s `documentation_url`, which GitHub sets: a secondary limit can arrive without headers. It counts only when it is GitHub’s secondary-limit page.",
       "source": "scripts/tollbooth_http.py:15-17@b73fd53, scripts/tollbooth_http.py:240-252@b73fd53"
     },
-    "10c86635bd": {
+    "d9956a3f64": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "rate-limit-handling",
       "claim": "Whether a GraphQL 200 with nothing left has errors and no data, which is how GitHub reports a spent GraphQL limit.",
-      "source": "scripts/tollbooth_http.py:17-18@b73fd53, scripts/tollbooth_http.py:255-266@b73fd53"
+      "source": "scripts/tollbooth_http.py:17-18@2be55f2, scripts/tollbooth_http.py:257-268@2be55f2"
     },
-    "ec833629f7": {
+    "42bdd5a2a7": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "rate-limit-handling",
       "claim": "A stop message repeats GitHub’s name for the limit only if it is a plain lower-case name, because header text could drive the terminal.",
-      "source": "scripts/tollbooth_loop.py:112-113@b73fd53, scripts/tollbooth_text.py:20-20@b73fd53"
+      "source": "scripts/tollbooth_loop.py:111-113@2be55f2, scripts/tollbooth_text.py:20-20@2be55f2, scripts/tollbooth_loop.py:117-117@2be55f2"
     },
     "6008cb1696": {
       "verdict": "supported",
@@ -1675,14 +1720,14 @@
       "claim": "So it takes no turn, makes no charge, keeps no call gap and writes no log line, and it has its own 30 s timeout.",
       "source": "scripts/tollbooth_loop.py:90-95@b73fd53, scripts/tollbooth_loop.py:33-33@b73fd53"
     },
-    "2ef129a92d": {
+    "3a015d4545": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "rate-limit-handling",
       "claim": "It then adds what gh-tollbooth knows: the blocks in `state.db` and the recent calls from the log.",
-      "source": "scripts/tollbooth_cli.py:171-183@b73fd53, scripts/tollbooth_throttle.py:209-209@b73fd53, scripts/tollbooth_throttle.py:371-373@b73fd53"
+      "source": "scripts/tollbooth_cli.py:171-183@2be55f2, scripts/tollbooth_state.py:132-134@2be55f2, scripts/tollbooth_state.py:145-150@2be55f2, scripts/tollbooth_state.py:113-114@2be55f2, scripts/tollbooth_state.py:119-119@2be55f2"
     },
     "62ab91e6b0": {
       "verdict": "supported",
@@ -1693,14 +1738,14 @@
       "claim": "Every request goes through `Caller.fetch()`, which starts the call’s deadline, takes one turn through the shared throttle, sends the request, and reads GitHub’s answer.",
       "source": "docs/design.md:32-33@b73fd53, scripts/tollbooth_loop.py:3-7@b73fd53"
     },
-    "84dcf63027": {
+    "f92f63fca8": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "request-path",
-      "claim": "The turn’s order lives in one method, and its charging, marking and logging are private, so no caller can get the order wrong.",
-      "source": "scripts/tollbooth_throttle.py:7-9@b73fd53"
+      "claim": "The turn’s order lives in one method, and its writes are two calls on the state, `start()` before the send and `finish()` after it.",
+      "source": "scripts/tollbooth_throttle.py:6-8@2be55f2, scripts/tollbooth_state.py:154-157@2be55f2, scripts/tollbooth_state.py:173-176@2be55f2, scripts/tollbooth_throttle.py:248-258@2be55f2"
     },
     "7177b675d7": {
       "verdict": "supported",
@@ -1711,185 +1756,212 @@
       "claim": "A request the HTTP layer would refuse is refused before anything is charged.",
       "source": "scripts/tollbooth_loop.py:70-73@b73fd53"
     },
-    "90f22f113e": {
+    "60484a6fef": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "request-path",
       "claim": "Every failure comes out as a `TollboothError` with its exit code, so a command catches one kind.",
-      "source": "scripts/tollbooth_loop.py:14-16@b73fd53"
+      "source": "scripts/tollbooth_loop.py:15-16@2be55f2"
     },
-    "05a83dc946": {
+    "6233815cd6": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "request-path",
       "claim": "Diagram box: Caller",
-      "source": "scripts/tollbooth_loop.py:59-88@b73fd53"
+      "source": "scripts/tollbooth_loop.py:59-88@2be55f2"
     },
-    "5c41be7175": {
+    "2c0519e6c9": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "request-path",
       "claim": "Diagram box: Budget and block check",
-      "source": "scripts/tollbooth_throttle.py:282-289@b73fd53"
+      "source": "scripts/tollbooth_throttle.py:216-223@2be55f2"
     },
-    "bf0165e544": {
+    "058a3620c8": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "request-path",
       "claim": "Diagram box: Wait without the lock",
-      "source": "scripts/tollbooth_throttle.py:291-295@b73fd53"
+      "source": "scripts/tollbooth_throttle.py:225-229@2be55f2"
     },
-    "f630c69cfa": {
+    "91b3d8b5a6": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "request-path",
-      "claim": "Diagram box: Charge and send",
-      "source": "scripts/tollbooth_throttle.py:297-329@b73fd53"
+      "claim": "Diagram box: Start, send and finish",
+      "source": "scripts/tollbooth_throttle.py:231-259@2be55f2"
     },
-    "d0306ab721": {
+    "d4aacccefc": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "request-path",
       "claim": "Diagram box: Rate limit?",
-      "source": "scripts/tollbooth_http.py:269-295@b73fd53"
+      "source": "scripts/tollbooth_http.py:282-310@2be55f2"
     },
-    "706a3b5413": {
+    "2c8640a8c1": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "request-path",
       "claim": "Step \"Caller\": The Caller starts the call’s deadline first, so the time `gh auth token` takes counts too. Then it gets the token, once per command, and refuses a request the HTTP layer would refuse (exit 2).",
-      "source": "scripts/tollbooth_loop.py:37-38@b73fd53, scripts/tollbooth_loop.py:44-52@b73fd53, scripts/tollbooth_loop.py:67-73@b73fd53, scripts/tollbooth_core.py:48-48@b73fd53"
+      "source": "scripts/tollbooth_loop.py:44-52@2be55f2, scripts/tollbooth_loop.py:67-73@2be55f2, scripts/tollbooth_core.py:48-48@2be55f2"
     },
-    "767d953edb": {
+    "f49845755e": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "request-path",
       "claim": "Step \"Budget and block check\": The turn stops at once if the label’s budget is used up (exit 4) or the bucket is blocked for longer than `TOLLBOOTH_MAX_WAIT` (exit 75).",
-      "source": "scripts/tollbooth_throttle.py:282-289@b73fd53"
+      "source": "scripts/tollbooth_throttle.py:216-223@2be55f2"
     },
-    "b0a165bce1": {
+    "6da3893712": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "request-path",
-      "claim": "Step \"Wait without the lock\": It sleeps through a short block on the bucket, then the bucket’s call gap, without holding the lock.",
-      "source": "scripts/tollbooth_throttle.py:291-295@b73fd53"
+      "claim": "Step \"Wait without the lock\": It sleeps through a block on the bucket, then the bucket’s call gap, without holding the lock.",
+      "source": "scripts/tollbooth_throttle.py:225-229@2be55f2, scripts/tollbooth_throttle.py:197-199@2be55f2, scripts/tollbooth_throttle.py:239-239@2be55f2"
     },
-    "3e534d70e2": {
+    "15ba6664c9": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "request-path",
-      "claim": "Step \"Charge and send\": Under the lock it checks the block and the budget again, sleeps any new gap, charges the label, and sends with the time left, but at least 1 s.",
-      "source": "scripts/tollbooth_throttle.py:304-316@b73fd53, scripts/tollbooth_throttle.py:42-42@b73fd53"
+      "claim": "Step \"Start, send and finish\": Under the lock it checks the block, the budget and the gap again. It sleeps a new gap of up to 2.5 s; a longer one sends the turn round again. Then `start()` charges the label, marks the call time and logs the call, in one write, and the request is sent with the time left, but at least 1 s.",
+      "source": "scripts/tollbooth_throttle.py:239-251@2be55f2, scripts/tollbooth_throttle.py:31-32@2be55f2, scripts/tollbooth_throttle.py:199-201@2be55f2, scripts/tollbooth_throttle.py:110-124@2be55f2, scripts/tollbooth_throttle.py:102-104@2be55f2, scripts/tollbooth_state.py:231-245@2be55f2, scripts/tollbooth_state.py:154-157@2be55f2, scripts/tollbooth_state.py:160-171@2be55f2"
     },
-    "73a238bf87": {
+    "642f1cca50": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "request-path",
       "claim": "Step \"GitHub API\": The HTTP layer sends one HTTPS request. It may take up to 90 s, and never more than the time left.",
-      "source": "scripts/tollbooth_loop.py:76-78@b73fd53, scripts/tollbooth_loop.py:32-32@b73fd53"
+      "source": "scripts/tollbooth_loop.py:77-78@2be55f2, scripts/tollbooth_loop.py:32-32@2be55f2"
     },
-    "2578ed7760": {
+    "8971b6a3b3": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "request-path",
-      "claim": "Step \"Rate limit?\": `classify()` reads the status and the rate-limit headers. A limit is recorded as a block for every agent, and the turn waits it out and goes round again.",
-      "source": "scripts/tollbooth_loop.py:79-79@b73fd53, scripts/tollbooth_throttle.py:324-327@b73fd53, scripts/tollbooth_throttle.py:273-277@b73fd53"
+      "claim": "Step \"Rate limit?\": `classify()` reads the status and the rate-limit headers once, inside the request’s `send`. When the answer is in, `finish()` records a limit as a block for every agent, and the turn waits it out and goes round again.",
+      "source": "scripts/tollbooth_loop.py:79-82@2be55f2, scripts/tollbooth_throttle.py:256-259@2be55f2, scripts/tollbooth_throttle.py:207-213@2be55f2, scripts/tollbooth_state.py:175-176@2be55f2, scripts/tollbooth_throttle.py:196-199@2be55f2"
     },
-    "c46dcb5115": {
+    "aae1bf4dc9": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "request-path",
-      "claim": "Step \"Answer for the command\": Any answer that isn’t a rate limit goes back as it is, 404 and 403 included. A 502 or 504 stops the call with exit 3.",
-      "source": "scripts/tollbooth_loop.py:86-88@b73fd53, scripts/tollbooth_loop.py:62-62@b73fd53, scripts/tollbooth_core.py:48-48@b73fd53"
+      "claim": "Step \"Exit 3\": A 502 or 504 is classified in the same place and comes back as a `Stop`. The turn writes it down, records no block and doesn’t reset the backoff, then raises it with exit 3.",
+      "source": "scripts/tollbooth_loop.py:80-81@2be55f2, scripts/tollbooth_throttle.py:205-206@2be55f2, scripts/tollbooth_throttle.py:256-258@2be55f2, scripts/tollbooth_core.py:48-48@2be55f2, scripts/tollbooth_http.py:298-299@2be55f2, scripts/tollbooth_loop.py:124-129@2be55f2"
     },
-    "1663dcf999": {
+    "b9ababe8ab": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "request-path",
-      "claim": "The bucket’s last call time, which spaces the next call.",
-      "source": "scripts/tollbooth_throttle.py:397-399@b73fd53"
+      "claim": "Step \"Answer for the command\": Any answer that isn’t a rate limit goes back as it is, 404 and 403 included.",
+      "source": "scripts/tollbooth_loop.py:79-82@2be55f2, scripts/tollbooth_throttle.py:203-204@2be55f2, scripts/tollbooth_loop.py:62-62@2be55f2"
     },
-    "aab3d9eadc": {
+    "5473c9d959": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
+      "page": "request-path",
+      "claim": "The bucket’s last call time, set when the request starts and again when the answer is in, which spaces the next call.",
+      "source": "scripts/tollbooth_state.py:217-219@2be55f2, scripts/tollbooth_state.py:166-166@2be55f2, scripts/tollbooth_state.py:185-185@2be55f2"
+    },
+    "a171aaebec": {
+      "verdict": "supported",
+      "note": "",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "request-path",
       "claim": "A block for every agent, when GitHub reported a limit.",
-      "source": "scripts/tollbooth_throttle.py:324-327@b73fd53"
+      "source": "scripts/tollbooth_state.py:189-196@2be55f2, scripts/tollbooth_throttle.py:256-256@2be55f2, scripts/tollbooth_state.py:175-176@2be55f2"
     },
-    "42b2f2439e": {
+    "0fe70202cc": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "request-path",
-      "claim": "One line in the call log, with the label, bucket, HTTP status and seconds.",
-      "source": "scripts/tollbooth_throttle.py:328-328@b73fd53, scripts/tollbooth_throttle.py:443-446@b73fd53"
+      "claim": "One line in the call log, with the label, bucket, HTTP status and seconds. It is written with status 0 when the request starts and filled in when the answer is in.",
+      "source": "scripts/tollbooth_state.py:167-168@2be55f2, scripts/tollbooth_state.py:186-186@2be55f2, docs/design.md:75-77@2be55f2"
     },
-    "b831337f8f": {
+    "e3ac741bf1": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "request-path",
       "claim": "A charge to the label, made before the request was sent, so a killed process pays.",
-      "source": "scripts/tollbooth_throttle.py:313-313@b73fd53, scripts/tollbooth_throttle.py:260-260@b73fd53"
+      "source": "scripts/tollbooth_state.py:163-165@2be55f2, scripts/tollbooth_throttle.py:248-251@2be55f2"
     },
-    "1fd773fb30": {
+    "a307d11982": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "request-path",
-      "claim": "If GitHub doesn’t answer at all, the call is still spaced and logged, with status 0, and the command exits 1 with “no answer from GitHub”.",
-      "source": "scripts/tollbooth_throttle.py:317-320@b73fd53, scripts/tollbooth_loop.py:84-85@b73fd53, scripts/tollbooth_loop.py:104-105@b73fd53, scripts/tollbooth_core.py:48-48@b73fd53"
+      "claim": "After a 502 or 504, no block, and the shared backoff keeps its count: only a clean answer resets it.",
+      "source": "scripts/tollbooth_throttle.py:256-258@2be55f2, scripts/tollbooth_state.py:187-188@2be55f2, scripts/tollbooth_loop.py:80-81@2be55f2, scripts/tollbooth_http.py:298-299@2be55f2"
     },
-    "70813f92d8": {
+    "c38e9c4b19": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
+      "page": "request-path",
+      "claim": "If GitHub doesn’t answer at all, the call is still spaced and logged, with status 0, and the command exits 1 with “no answer from GitHub”. A process killed while GitHub has its request (Ctrl-C, `kill`) is left the same way.",
+      "source": "scripts/tollbooth_throttle.py:252-255@2be55f2, scripts/tollbooth_loop.py:87-88@2be55f2, scripts/tollbooth_loop.py:104-105@2be55f2, scripts/tollbooth_core.py:48-48@2be55f2, docs/design.md:79-82@2be55f2"
+    },
+    "44d7a7faa8": {
+      "verdict": "supported",
+      "note": "",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "request-path",
       "claim": "The turn checks again once it holds the lock. If another agent recorded a block meanwhile, or used the bucket so recently that the gap is over 2.5 s, the turn lets go and goes round again.",
-      "source": "scripts/tollbooth_throttle.py:305-311@b73fd53, scripts/tollbooth_throttle.py:43-43@b73fd53, scripts/tollbooth_throttle.py:268-269@b73fd53"
+      "source": "scripts/tollbooth_throttle.py:240-246@2be55f2, scripts/tollbooth_throttle.py:32-32@2be55f2, scripts/tollbooth_throttle.py:200-201@2be55f2"
     },
-    "15dbd56adb": {
+    "9d51e7b2f6": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "request-path",
       "claim": "After 60 rounds it gives up with exit 76, but a deadline normally ends the waiting sooner.",
-      "source": "scripts/tollbooth_throttle.py:44-44@b73fd53, scripts/tollbooth_throttle.py:280-280@b73fd53, scripts/tollbooth_core.py:48-48@b73fd53"
+      "source": "scripts/tollbooth_throttle.py:33-33@2be55f2, scripts/tollbooth_throttle.py:214-214@2be55f2, scripts/tollbooth_core.py:48-48@2be55f2"
+    },
+    "82aa972e50": {
+      "verdict": "supported",
+      "note": "",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
+      "page": "request-path",
+      "claim": "The wait for the lock itself ends at the last moment a request could still start, with exit 76.",
+      "source": "scripts/tollbooth_throttle.py:239-239@2be55f2, scripts/tollbooth_throttle.py:168-169@2be55f2, scripts/tollbooth_core.py:48-48@2be55f2"
     },
     "1d3f5f218f": {
       "verdict": "supported",
@@ -1900,149 +1972,194 @@
       "claim": "Everything the agents share is in one folder, `~/.cache/gh-tollbooth` by default: a lock file and one SQLite file, `state.db`.",
       "source": "README.md:72-74@b73fd53"
     },
-    "b6cba71658": {
+    "343b0e1ace": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "shared-state",
       "claim": "Every step is one short SQLite transaction. A write starts with `BEGIN IMMEDIATE`, so what it reads and what it writes are one step for every agent.",
-      "source": "docs/design.md:77-78@b73fd53"
+      "source": "docs/design.md:79-83@2be55f2"
     },
-    "fc8cc7d0c4": {
+    "fc2a5ee56f": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
+      "page": "shared-state",
+      "claim": "A request is two writes, one before it is sent and one after, so a request killed in between has still paid and is in the log.",
+      "source": "docs/design.md:79-82@2be55f2"
+    },
+    "f3d32576f3": {
+      "verdict": "supported",
+      "note": "",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "shared-state",
       "claim": "The tables are `STRICT`, so a value of the wrong type is refused when it is written.",
-      "source": "docs/design.md:78-79@b73fd53"
+      "source": "docs/design.md:83-85@2be55f2"
     },
-    "66c3c3e46e": {
+    "b710121b59": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "shared-state",
       "claim": "Times shared between processes use the wall clock; a call’s own deadline uses the monotonic clock.",
-      "source": "docs/design.md:84-84@b73fd53"
+      "source": "docs/design.md:89-90@2be55f2"
     },
-    "d9be0efd83": {
+    "d57ebb1810": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "shared-state",
       "claim": "Table | What it holds\n`last_call` | The last call time per bucket, for spacing\n`block` | Until when each bucket is blocked\n`charge` | Budget charges per label and hour\n`backoff` | The shared secondary-limit backoff\n`call` | The call log",
-      "source": "docs/design.md:70-72@b73fd53, scripts/tollbooth_throttle.py:58-67@b73fd53"
+      "source": "docs/design.md:72-74@2be55f2, scripts/tollbooth_state.py:48-56@2be55f2"
     },
-    "00bbdb0240": {
+    "16db1ffe0c": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "shared-state",
-      "claim": "The call log keeps the newest 5,000 calls: time, label, process id, bucket, HTTP status (0 if there was no answer), seconds, and what was asked, cut to 160 characters.",
-      "source": "docs/design.md:73-75@b73fd53"
+      "claim": "The call log keeps the newest 5,000 calls: the time the request started, label, process id, bucket, HTTP status (0 if there was no answer, or not yet), seconds, and what was asked, cut to 160 characters.",
+      "source": "docs/design.md:75-77@2be55f2, scripts/tollbooth_state.py:60-69@2be55f2, scripts/tollbooth_state.py:43-44@2be55f2"
     },
-    "85bc12b0e3": {
+    "44b905d2c2": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "shared-state",
-      "claim": "It is informational: budgets don’t depend on it, and a call that can’t be logged is dropped.",
-      "source": "docs/design.md:75-75@b73fd53, scripts/tollbooth_throttle.py:440-440@b73fd53"
+      "claim": "Budgets don’t depend on it.",
+      "source": "docs/design.md:77-77@2be55f2"
     },
-    "e569c3c5e5": {
+    "5d5aedd378": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
+      "page": "shared-state",
+      "claim": "`tollbooth_state.py` owns `state.db`. A request is two writes, each one transaction.",
+      "source": "scripts/tollbooth_state.py:5-9@2be55f2, scripts/tollbooth_state.py:1-1@2be55f2, scripts/tollbooth_state.py:113-114@2be55f2, scripts/tollbooth_throttle.py:8-8@2be55f2"
+    },
+    "9be5bd03aa": {
+      "verdict": "supported",
+      "note": "",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
+      "page": "shared-state",
+      "claim": "Before the send, `start()` charges the label, marks the bucket’s call time and adds a log row with status 0. The log row is part of this transaction, so it can’t be lost on its own.",
+      "source": "scripts/tollbooth_state.py:154-171@2be55f2"
+    },
+    "ab1cf0b9b8": {
+      "verdict": "supported",
+      "note": "",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
+      "page": "shared-state",
+      "claim": "After the answer, `finish()` marks the call time again, sets the row’s status and seconds, and writes any block. A clean answer, one that is not a limit and not a 502/504, also resets the shared backoff.",
+      "source": "scripts/tollbooth_state.py:173-197@2be55f2, scripts/tollbooth_throttle.py:256-259@2be55f2, scripts/tollbooth_loop.py:80-81@2be55f2, scripts/tollbooth_http.py:298-299@2be55f2"
+    },
+    "056fc68b50": {
+      "verdict": "supported",
+      "note": "",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
+      "page": "shared-state",
+      "claim": "A request killed while GitHub has it (Ctrl-C, `kill`, a closed terminal) stays charged, spaced and logged with status 0.",
+      "source": "docs/design.md:79-82@2be55f2, scripts/tollbooth_throttle.py:248-255@2be55f2"
+    },
+    "8edab4518b": {
+      "verdict": "supported",
+      "note": "",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "shared-state",
       "claim": "Each step opens `state.db`, starts a transaction, does its work, commits and closes; an unfinished transaction is rolled back.",
-      "source": "scripts/tollbooth_throttle.py:341-350@b73fd53"
+      "source": "scripts/tollbooth_state.py:239-248@2be55f2"
     },
-    "7176feeca3": {
+    "ded9d32859": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "shared-state",
       "claim": "A write takes SQLite’s write lock at once with `BEGIN IMMEDIATE`, and another agent waits up to 10 s for it.",
-      "source": "scripts/tollbooth_throttle.py:336-337@b73fd53, scripts/tollbooth_throttle.py:52-52@b73fd53"
+      "source": "scripts/tollbooth_state.py:231-236@2be55f2, scripts/tollbooth_state.py:42-42@2be55f2"
     },
-    "7592ae0e32": {
+    "ae1cdfe853": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "shared-state",
       "claim": "An agent that waits longer gets exit 76: “another agent held the state file too long”.",
-      "source": "scripts/tollbooth_throttle.py:366-368@b73fd53, scripts/tollbooth_throttle.py:110-112@b73fd53, scripts/tollbooth_core.py:48-48@b73fd53"
+      "source": "scripts/tollbooth_state.py:264-266@2be55f2, scripts/tollbooth_core.py:57-60@2be55f2, scripts/tollbooth_core.py:48-48@2be55f2"
     },
-    "a634f8831b": {
+    "794e44acf8": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "shared-state",
       "claim": "Moves it to `state.db.broken`, starts a new one, and says so in one stderr line",
-      "source": "scripts/tollbooth_throttle.py:354-362@b73fd53"
+      "source": "scripts/tollbooth_state.py:250-262@2be55f2"
     },
-    "a2761ae606": {
+    "af6500ca72": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "shared-state",
       "claim": "Makes it again, up to 5 tries",
-      "source": "scripts/tollbooth_throttle.py:35-38@b73fd53, scripts/tollbooth_throttle.py:140-147@b73fd53"
+      "source": "scripts/tollbooth_state.py:34-37@2be55f2, scripts/tollbooth_state.py:95-110@2be55f2"
     },
-    "7b4f833e9e": {
+    "174f721058": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "shared-state",
       "claim": "Exit 1, with a hint to fix its permissions or set `TOLLBOOTH_STATE_DIR`",
-      "source": "scripts/tollbooth_throttle.py:127-130@b73fd53"
+      "source": "scripts/tollbooth_state.py:89-92@2be55f2"
     },
-    "f32913bfcd": {
+    "64566e9ced": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "shared-state",
       "claim": "Ignores it, as the sign of a clock step",
-      "source": "scripts/tollbooth_throttle.py:50-50@b73fd53, scripts/tollbooth_throttle.py:371-376@b73fd53"
+      "source": "scripts/tollbooth_state.py:40-40@2be55f2, scripts/tollbooth_state.py:201-204@2be55f2"
     },
-    "a5078e348b": {
+    "9460df707f": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "shared-state",
       "claim": "Waits no gap",
-      "source": "scripts/tollbooth_throttle.py:378-383@b73fd53"
+      "source": "scripts/tollbooth_state.py:206-209@2be55f2"
     },
-    "bc980cb965": {
+    "32bb3fc95f": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "shared-state",
       "claim": "A block is never recorded for more than an hour, and a shorter block never shortens a longer one, unless the stored one is stale.",
-      "source": "scripts/tollbooth_throttle.py:389-390@b73fd53, scripts/tollbooth_throttle.py:400-403@b73fd53"
+      "source": "scripts/tollbooth_state.py:178-181@2be55f2, scripts/tollbooth_state.py:191-195@2be55f2, scripts/tollbooth_state.py:39-39@2be55f2"
     },
-    "8f6e141b6b": {
+    "4b2d1900a3": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "shared-state",
       "claim": "The wall clock gives the times that processes share in `state.db`. The monotonic clock gives a call’s own deadline, so a step of the wall clock can’t bend it.",
-      "source": "scripts/tollbooth_core.py:95-101@b73fd53"
+      "source": "scripts/tollbooth_core.py:98-107@2be55f2"
     },
     "239edd7f43": {
       "verdict": "supported",
@@ -2557,14 +2674,14 @@
       "claim": "A closed stdout is refused before anything is sent, unless `--silent` is given, because the charged answer would be lost.",
       "source": "scripts/tollbooth_cli.py:201-203@b73fd53"
     },
-    "683955ae72": {
+    "cbd3954b43": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "module-map",
-      "claim": "gh-tollbooth is eleven Python modules in `scripts/`, started by the bash script `scripts/gh-tollbooth` through uv. Each module hides one thing, and the first line of its docstring says which.",
-      "source": "docs/design.md:7-10@b73fd53, docs/design.md:14-25@b73fd53"
+      "claim": "gh-tollbooth is twelve Python modules in `scripts/`, started by the bash script `scripts/gh-tollbooth` through uv. Each module hides one thing, and the first line of its docstring says which.",
+      "source": "docs/design.md:7-10@2be55f2, docs/design.md:14-26@2be55f2"
     },
     "13ebb0a57f": {
       "verdict": "supported",
@@ -2575,14 +2692,14 @@
       "claim": "`tollbooth_cli` is the command line: it parses the commands with Click, prints, and maps errors to exit codes.",
       "source": "docs/design.md:15-15@b73fd53"
     },
-    "cc62b91271": {
+    "8e3ff515a7": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "module-map",
       "claim": "`tollbooth_loop`’s `Caller` is the one seam between a command and GitHub.",
-      "source": "scripts/tollbooth_loop.py:14-16@b73fd53"
+      "source": "scripts/tollbooth_loop.py:15-16@2be55f2"
     },
     "8e2e36419a": {
       "verdict": "supported",
@@ -2629,14 +2746,23 @@
       "claim": "The hidden-character rules",
       "source": "docs/design.md:17-17@b73fd53"
     },
-    "c9a6dc94a0": {
+    "f129bf058c": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "module-map",
-      "claim": "The lock, `state.db` and the rules for one turn",
-      "source": "docs/design.md:18-18@b73fd53"
+      "claim": "The lock and the rules for one turn: spacing, blocks, budgets, deadline",
+      "source": "docs/design.md:18-18@2be55f2"
+    },
+    "a4cc2bca07": {
+      "verdict": "supported",
+      "note": "",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
+      "page": "module-map",
+      "claim": "`state.db`: call times, blocks, budget charges, the backoff and the call log",
+      "source": "docs/design.md:19-19@2be55f2"
     },
     "6f79541b80": {
       "verdict": "supported",
@@ -2746,14 +2872,23 @@
       "claim": "Diagram box: tollbooth_graphql",
       "source": "scripts/tollbooth_graphql.py:1-8@b73fd53"
     },
-    "6f4d5a8bc8": {
+    "5433270aae": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "module-map",
       "claim": "Diagram box: tollbooth_throttle",
-      "source": "scripts/tollbooth_throttle.py:1-9@b73fd53"
+      "source": "scripts/tollbooth_throttle.py:1-9@2be55f2"
+    },
+    "682700c8e9": {
+      "verdict": "supported",
+      "note": "",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
+      "page": "module-map",
+      "claim": "Diagram box: tollbooth_state",
+      "source": "scripts/tollbooth_state.py:1-13@2be55f2"
     },
     "4df3f4bf0b": {
       "verdict": "supported",
@@ -2781,6 +2916,15 @@
       "page": "module-map",
       "claim": "`repos` builds its shortlist with `rank`’s own reader and order.",
       "source": "scripts/tollbooth_repos.py:54-56@b73fd53"
+    },
+    "b853d866ec": {
+      "verdict": "supported",
+      "note": "",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
+      "page": "module-map",
+      "claim": "`tollbooth_throttle` keeps the lock and the turn’s rules; `state.db` itself is `tollbooth_state`’s, and the throttle reads and writes it through a `State`.",
+      "source": "scripts/tollbooth_state.py:1-13@2be55f2, scripts/tollbooth_throttle.py:1-8@2be55f2, scripts/tollbooth_throttle.py:139-139@2be55f2, scripts/tollbooth_throttle.py:240-240@2be55f2, scripts/tollbooth_throttle.py:248-248@2be55f2"
     },
     "96239e2f1f": {
       "verdict": "supported",
@@ -2836,14 +2980,14 @@
       "claim": "The tests replace only the edges: the HTTP send, the token and the clock. They never touch the network.",
       "source": "docs/design.md:27-28@b73fd53"
     },
-    "c185746fbb": {
+    "8f047a14a7": {
       "verdict": "supported",
       "note": "",
-      "by": "Claude Opus 5.5 subagent",
-      "date": "2026-11-28",
+      "by": "Claude Opus 5.5 reviewer subagent",
+      "date": "2026-11-29",
       "page": "module-map",
       "claim": "The clock is a seam on purpose: production uses the system clock, and the tests pass a fake that never sleeps.",
-      "source": "scripts/tollbooth_core.py:5-6@b73fd53, scripts/tollbooth_core.py:93-93@b73fd53"
+      "source": "scripts/tollbooth_core.py:5-6@2be55f2, scripts/tollbooth_core.py:98-99@2be55f2"
     },
     "fa04aeeb71": {
       "verdict": "supported",

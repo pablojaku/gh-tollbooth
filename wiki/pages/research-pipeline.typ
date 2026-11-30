@@ -28,12 +28,12 @@
   slug: "research-pipeline",
   title: "How do sweep, rank and repos turn queries into a shortlist?",
   layer: "L2",
-  commit: "b73fd53aa56df7d1d06eed58b9e9b4a74a87fff9",
+  commit: "2be55f2bf4b7eeff9e23c6ed0562c2a9196d9c4b",
   summary: "sweep writes one row per hit, rank merges the rows offline, and repos fetches details for the top of the list.",
   up: <batched-graphql-search>,
   down: (<module-map>,),
 )[
-  #answer(scope: [The single-agent research playbook, at commit `b73fd53`.])[
+  #answer(scope: [The single-agent research playbook, at commit `2be55f2`.])[
     `sweep` runs a file of searches and writes one JSON row per hit; `rank` merges those rows into one line per
     repository without calling GitHub; `repos` fetches details and READMEs for the top of that
     list.#src("SKILL.md", lines: (87, 96)) #src("scripts/tollbooth_sweep.py", lines: (157, 160))
@@ -41,9 +41,9 @@
     - The files in between are the record: re-ranking makes no API calls, so the raw rows are worth
       keeping.#src("SKILL.md", lines: 96)
     - `sweep` and `repos` flush their rows after every batch, so a failed or killed run keeps what it
-      fetched.#src("docs/design.md", lines: (235, 236))
+      fetched.#src("docs/design.md", lines: (242, 243))
     - Text from a file travels to GitHub only as GraphQL variables, never inside the
-      document.#src("docs/design.md", lines: (165, 166))
+      document.#src("docs/design.md", lines: (172, 173))
   ]
 
   #panel[How does data move through the three commands?][
@@ -54,7 +54,7 @@
         (node: "queries", title: [q.tsv], body: [One `slice<TAB>query` per line. A query that names no sort gets
           ` sort:stars-desc`.#src("scripts/tollbooth_sweep.py", lines: (47, 51)) #src("scripts/tollbooth_sweep.py", lines: (69, 70))
           The file must be a regular `.tsv` file of at most 64 KB, and a slice is 1 to 40 letters, digits, `.`,
-          `_` or `-`.#src("docs/design.md", lines: (187, 189))]),
+          `_` or `-`.#src("docs/design.md", lines: (194, 196))]),
         (route: ("sweep", "github"), title: [sweep], body: [It checks the budget and blocks first, so a refusal
           costs nothing, then sends the queries in batches, one GraphQL request
           each.#src("scripts/tollbooth_sweep.py", lines: (103, 109)) #src("scripts/tollbooth_graphql.py", lines: 169))]),
@@ -82,7 +82,7 @@
         [Split in half#src("scripts/tollbooth_repos.py", lines: (107, 111))],
       [One item is still too heavy], [Tried once more with `first: 10`#src("scripts/tollbooth_sweep.py", lines: (143, 146)) #src("scripts/tollbooth_sweep.py", lines: 37)],
         [With `--readme`, tried once more without the README, marked `"incomplete": "too heavy"`#src("scripts/tollbooth_repos.py", lines: (112, 114)) #src("scripts/tollbooth_repos.py", lines: (130, 132))],
-      [It is too heavy even then], [The sweep ends at once with exit 3; later batches are not sent#src("scripts/tollbooth_sweep.py", lines: 147) #src("docs/design.md", lines: (194, 195))],
+      [It is too heavy even then], [The sweep ends at once with exit 3; later batches are not sent#src("scripts/tollbooth_sweep.py", lines: 147) #src("docs/design.md", lines: (201, 202))],
         [An `"error": "too heavy"` row, and the run goes on#src("scripts/tollbooth_repos.py", lines: (115, 117))],
       [Part of an answer is missing], [The query's slice is counted as missing; after every row, exit 3 naming
         those slices#src("scripts/tollbooth_sweep.py", lines: (155, 156)) #src("scripts/tollbooth_sweep.py", lines: (110, 113)) #src("scripts/tollbooth_core.py", lines: 48)],
@@ -93,7 +93,7 @@
     #callout(kind: "warning", title: [Known limits])[
       `sweep` stops at once when a single query is still too heavy at `first: 10`, without naming the slices
       already missing. A query that only worked at `first: 10` returns at most 10 rows, and is not counted as
-      partial.#src("docs/design.md", lines: (274, 276))
+      partial.#src("docs/design.md", lines: (281, 283))
     ]
   ]
 
@@ -109,6 +109,6 @@
     - *Safe Markdown.* In `md`, `[` and `]` become parentheses, `<`, `>` and backticks become spaces, and each
       link is built from the repository's name, never from its `url`.#src("scripts/tollbooth_rank.py", lines: (283, 287)) #src("scripts/tollbooth_rank.py", lines: (264, 266))
 
-    `rank` makes no request: it needs no token, no state folder and no lock.#src("docs/design.md", lines: 202)
+    `rank` makes no request: it needs no token, no state folder and no lock.#src("docs/design.md", lines: 209)
   ]
 ]

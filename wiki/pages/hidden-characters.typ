@@ -4,7 +4,7 @@
   slug: "hidden-characters",
   title: "What is a hidden character, and why does gh-tollbooth refuse, mark or strip it?",
   layer: "L1",
-  commit: "b73fd53aa56df7d1d06eed58b9e9b4a74a87fff9",
+  commit: "2be55f2bf4b7eeff9e23c6ed0562c2a9196d9c4b",
   summary: "Characters a person can't see but a model still reads: refused coming in, shown as ? going out, removed from owner text.",
   up: <what-the-guard-promises>,
   down: (<read-only-guard>, <research-pipeline>),
@@ -13,11 +13,11 @@
     descriptions and READMEs.])[
     A hidden character is one a person reading a terminal can't see, but a program or model still
     reads.#src("scripts/tollbooth_text.py", lines: (3, 5))
-    gh-tollbooth handles them with three rules, one for each direction text travels.#src("docs/design.md", lines: (173, 183))
+    gh-tollbooth handles them with three rules, one for each direction text travels.#src("docs/design.md", lines: (180, 190))
 
-    - Coming in from an agent, they are refused.#src("docs/design.md", lines: 175)
-    - Going out to a terminal, each one is shown as `?`.#src("docs/design.md", lines: 178)
-    - In text a repository's owner wrote, they are removed.#src("docs/design.md", lines: (180, 181))
+    - Coming in from an agent, they are refused.#src("docs/design.md", lines: 182)
+    - Going out to a terminal, each one is shown as `?`.#src("docs/design.md", lines: 185)
+    - In text a repository's owner wrote, they are removed.#src("docs/design.md", lines: (187, 188))
   ]
 
   #panel[Which characters count as hidden?][
@@ -42,9 +42,9 @@
       columns: (auto, auto, 1fr),
       table.header[Text][Rule][Why],
       [An argument of `call` or a query-file line], [Refused, exit 2. Tab and newline are allowed, since a
-        GraphQL document has lines.#src("docs/design.md", lines: (175, 177))], [Argument bytes that aren't UTF-8
+        GraphQL document has lines.#src("docs/design.md", lines: (182, 184))], [Argument bytes that aren't UTF-8
         are refused too: Python turns them into lone surrogates, and no request can carry
-        those.#src("scripts/tollbooth_text.py", lines: (30, 31)) #src("docs/design.md", lines: (176, 177))],
+        those.#src("scripts/tollbooth_text.py", lines: (30, 31)) #src("docs/design.md", lines: (183, 184))],
       [Everything gh-tollbooth prints], [Each hidden character, tab and newline included, shown as
         `?`.#src("scripts/tollbooth_text.py", lines: (38, 41))], [So nothing printed can drive a terminal or hide
         text from the person reading it.#src("scripts/tollbooth_text.py", lines: (39, 40))],
@@ -68,6 +68,6 @@
     ]
 
     An emoji keeps its symbol and loses only the selector after it.#src("tests/test_text.py", lines: (72, 73))
-    Visible text that tries to instruct an agent stays: it is data, not instructions.#src("docs/design.md", lines: (182, 183))
+    Visible text that tries to instruct an agent stays: it is data, not instructions.#src("docs/design.md", lines: (189, 190))
   ]
 ]

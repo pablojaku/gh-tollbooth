@@ -4,7 +4,7 @@
   slug: "rate-limit-buckets",
   title: "What are GitHub's rate-limit buckets, and why do all agents on a machine share them?",
   layer: "L1",
-  commit: "b73fd53aa56df7d1d06eed58b9e9b4a74a87fff9",
+  commit: "2be55f2bf4b7eeff9e23c6ed0562c2a9196d9c4b",
   summary: "GitHub counts requests per login in separate buckets, so every agent with that login drains the same ones.",
   up: <what-is-gh-tollbooth>,
   down: (<rate-limit-handling>,),
@@ -12,7 +12,7 @@
   #answer(scope: [GitHub's limits for a signed-in user, as the skill recorded them in November 2026.#src("SKILL.md", lines: (24, 25))])[
     Every agent on a machine spends from the same GitHub rate-limit buckets, because they all use the same GitHub login.#src("SKILL.md", lines: (13, 14))
 
-    - gh-tollbooth tracks four buckets: `graphql`, `core`, `search` and `code_search`.#src("scripts/tollbooth_throttle.py", lines: (47, 48))
+    - gh-tollbooth tracks four buckets: `graphql`, `core`, `search` and `code_search`.#src("scripts/tollbooth_throttle.py", lines: (35, 36))
     - Their limits range from 5,000 points an hour for `graphql` to 10 requests a minute for
       `code_search`.#src("SKILL.md", lines: (29, 31))
     - Secondary limits apply to all buckets together, on top of each bucket's own.#src("SKILL.md", lines: (34, 35))
@@ -29,10 +29,10 @@
       [`code_search`], [10 requests/min], [`call -- api search/code`], [6.5 s],
       [`core`], [5,000 requests/hr], [`call` with any other REST path], [0.5 s],
     )
-    #src("SKILL.md", lines: (27, 32)) #src("scripts/tollbooth_throttle.py", lines: 47)
+    #src("SKILL.md", lines: (27, 32)) #src("scripts/tollbooth_throttle.py", lines: 35)
 
     gh-tollbooth picks the bucket from the request's path: `graphql`, then any path under `search/code`, then the
-    rest of `search/`, and `core` for everything else.#src("scripts/tollbooth_throttle.py", lines: (100, 107))
+    rest of `search/`, and `core` for everything else.#src("scripts/tollbooth_throttle.py", lines: (63, 70))
     The spacing is the shortest gap gh-tollbooth leaves between two calls to the same bucket. Read more:
     @taking-turns
 
@@ -42,7 +42,8 @@
   #panel[How does GitHub say a limit is reached?][
     - *A primary limit*: one bucket's own count is used up. GitHub answers 403 or 429 with
       `X-RateLimit-Remaining: 0`, and the bucket named in `X-RateLimit-Resource` waits until
-      `X-RateLimit-Reset`.#src("docs/design.md", lines: 97)
+      `X-RateLimit-Reset`, counted on
+      GitHub's own clock (the answer's `Date` header) plus 2 s.#src("docs/design.md", lines: 102) #src("docs/design.md", lines: (110, 111)) #src("scripts/tollbooth_http.py", lines: 307)
     - *A secondary limit*: all buckets together went too fast. GitHub's secondary limits are 100 concurrent
       requests, 2,000 GraphQL points a minute and 900 REST points a minute.#src("SKILL.md", lines: (34, 35))
       A secondary limit blocks every bucket.#src("SKILL.md", lines: (52, 53))

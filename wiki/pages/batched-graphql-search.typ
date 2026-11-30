@@ -4,7 +4,7 @@
   slug: "batched-graphql-search",
   title: "Why does gh-tollbooth search for repositories through GraphQL, a few searches per request?",
   layer: "L1",
-  commit: "b73fd53aa56df7d1d06eed58b9e9b4a74a87fff9",
+  commit: "2be55f2bf4b7eeff9e23c6ed0562c2a9196d9c4b",
   summary: "Several repository searches in one GraphQL request cost about one point and spare the 30-a-minute search bucket.",
   up: <what-is-gh-tollbooth>,
   down: (<research-pipeline>,),
