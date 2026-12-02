@@ -273,6 +273,50 @@ class Call(CliCase):
         self.assertEqual((args, kwargs["json_body"]),
                          (("POST", "graphql", TOKEN), {"query": doc, "variables": {"n": 3}}))
 
+    def test_graphql_errors_fail_even_with_http_200_and_silent_output(self):
+        for data in (None, {"viewer": {"login": "octocat"}, "repository": None}):
+            for silent in (False, True):
+                with self.subTest(data=data, silent=silent):
+                    body = json.dumps({"data": data, "errors": [{"message": "private error detail"}]}).encode()
+                    args = ["call", "--", "api", "graphql", "-f", "query={ viewer { login } }"]
+                    code, out, err = self.call(args + (["--silent"] if silent else []),
+                                               send=answer(200, body=body))
+                    self.assertEqual(code, core.EX_FAIL)
+                    self.assertEqual(out, b"" if silent else body)
+                    self.assertIn("GraphQL returned errors", err)
+                    self.assertNotIn("private error detail", err)
+
+    def test_a_successful_graphql_answer_keeps_its_body_and_exit_code(self):
+        for extra in ({}, {"errors": []}, {"errors": None}):
+            body = json.dumps({"data": {"viewer": {"login": "octocat"}}, **extra}).encode()
+            code, out, err = self.call(["call", "--", "api", "graphql", "-f", "query={ viewer { login } }"],
+                                       send=answer(200, body=body))
+            self.assertEqual((code, out, err), (0, body, ""))
+
+    def test_an_invalid_graphql_envelope_fails_without_quoting_it(self):
+        for body in (b"private error detail", b"[]", b'{"errors":"private error detail"}'):
+            with self.subTest(body=body):
+                code, out, err = self.call(["call", "--", "api", "graphql", "-f", "query={ viewer { login } }"],
+                                           send=answer(200, body=body))
+                self.assertEqual((code, out), (core.EX_FAIL, body))
+                self.assertIn("GraphQL", err)
+                self.assertNotIn("private error detail", err)
+
+    def test_a_rest_errors_field_does_not_change_success(self):
+        body = b'{"errors":[{"message":"a repository file can contain anything"}]}'
+        code, out, err = self.call(["call", "--", "api", "repos/o/r/contents/f", "-H",
+                                    "Accept: application/vnd.github.raw"], send=answer(200, body=body))
+        self.assertEqual((code, out, err), (0, body, ""))
+
+    def test_a_graphql_rate_limit_keeps_its_exit_code(self):
+        body = b'{"errors":[{"message":"rate limit exceeded"}],"data":null}'
+        response = answer(200, {"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": int(time.time() + 3000),
+                                "X-RateLimit-Resource": "graphql"}, body)
+        code, out, err = self.call(["call", "--", "api", "graphql", "-f", "query={ viewer { login } }"],
+                                   send=response)
+        self.assertEqual((code, out), (core.EX_LIMITED, body))
+        self.assertIn("rate-limited until", err)
+
     def test_rest_fields_and_head(self):
         self.call(["call", "--", "api", "search/code", "-f", "q=x", "-F", "per_page=5"])
         self.assertEqual(self.send.call_args.args, ("GET", "search/code?q=x&per_page=5", TOKEN))
