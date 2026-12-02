@@ -61,7 +61,7 @@ the clone's `.venv`, so it takes a few seconds; after that the script starts at 
 ## Use
 
 ```sh
-gh-tollbooth status                                   # rate-limit buckets and recent calls (free)
+gh-tollbooth status                                   # rate-limit buckets and recent calls (no budget charge)
 
 printf 'cli\ttopic:cli language:go stars:>=500\n' > q.tsv
 gh-tollbooth sweep q.tsv > raw.jsonl                  # batched repo search

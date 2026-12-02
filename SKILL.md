@@ -63,7 +63,7 @@ What that means in practice:
 | Issues, PRs or discussions about X | GraphQL search `type: ISSUE` / `DISCUSSION` through `gh-tollbooth call` (see [references/queries.md](references/queries.md)) | graphql |
 | Which code uses symbol X? | the code search command below | code_search |
 | One file's contents | `gh-tollbooth call -- api repos/O/R/contents/PATH -H 'Accept: application/vnd.github.raw'` | core |
-| Rate limits left | `gh-tollbooth status` | free |
+| Rate limits left | `gh-tollbooth status` | no primary quota |
 
 Code search command (10 per minute, machine-wide):
 
@@ -271,7 +271,8 @@ and a bad usage prints the command's usage and exits 2.
   the deadline (half the deadline, if that is shorter); the call exits 76 instead. A request that was
   charged is always sent. A bad `TOLLBOOTH_DEADLINE`, `TOLLBOOTH_MAX_WAIT` or `TOLLBOOTH_STATE_DIR` is ignored with one
   line on stderr and the default is used; a `TOLLBOOTH_AS` that isn't a valid label exits 2.
-- **`status`** is free and asks GitHub's `rate_limit` without taking a turn, so it works while buckets
-  are blocked.
+- **`status`** asks GitHub's `rate_limit` without a budget charge, so primary blocks don't stop it.
+  It shares the request lock and honors secondary cooldowns. A known cooldown or a new secondary-limit
+  response exits 75 without retrying; a new limit is recorded for every caller.
 
 How it works, and the full list of known limits: [docs/design.md](docs/design.md).

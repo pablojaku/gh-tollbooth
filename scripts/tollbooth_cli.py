@@ -160,9 +160,9 @@ def cli(ctx: click.Context, label: str | None, budget: int | None) -> None:
 @click.option("--last", type=click.IntRange(min=0), default=8, show_default=True, help="Recent calls to list.")
 @click.pass_context
 def status(ctx: click.Context, label: str | None, budget: int | None, last: int) -> None:
-    """Rate-limit buckets and recent calls. Free: GitHub doesn't count it."""
+    """Rate-limit buckets and recent calls. No budget charge; secondary cooldowns still apply."""
     caller = _start(ctx, label, budget)
-    body = caller.rate_limit()  # outside the throttle (docs/design.md, Rate limits): it works while buckets are blocked
+    body = caller.rate_limit()  # primary blocks don't stop this; secondary cooldowns do
     try:
         resources = _RateLimit.model_validate_json(body).resources
     except ValidationError:

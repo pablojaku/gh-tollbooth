@@ -83,11 +83,20 @@ class Status(CliCase):
     def test_reads_exactly_the_tracked_buckets(self):
         self.assertEqual(tuple(cli._Resources.model_fields), throttling.BUCKETS)
 
-    def test_is_one_free_request_outside_the_throttle(self):
+    def test_is_one_uncharged_request_without_a_log_row(self):
         self.main(["--as", "lab", "status"])
         self.send.assert_called_once_with("GET", "rate_limit", TOKEN, timeout=30)
         throttle = throttling.Throttle(self.state)
         self.assertEqual((throttle.state.used("lab"), throttle.state.entries()), (0, []))
+
+    def test_secondary_status_response_stops_the_next_status_without_sending(self):
+        code, out, err = self.main(["status"], send=answer(429, {"Retry-After": "120"}))
+        self.assertEqual((code, out), (core.EX_LIMITED, ""))
+        self.assertIn("rate-limited", err)
+        self.send.assert_called_once()
+        code, out, err = self.main(["status"])
+        self.assertEqual((code, out), (core.EX_LIMITED, ""))
+        self.send.assert_not_called()
 
     def test_flags_a_bucket_another_agent_blocked(self):
         record(throttling.Throttle(self.state).state, "search", label="other", block=Block(("search",), 120))

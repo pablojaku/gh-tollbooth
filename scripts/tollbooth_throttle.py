@@ -34,6 +34,7 @@ MAX_PASSES = 60            # turns one call takes before it gives up; a safety n
 MAX_ANSWERS = 4            # rate-limited answers one call takes; the fourth is exit 75
 SPACING = {"graphql": 1.0, "core": 0.5, "search": 2.2, "code_search": 6.5}  # seconds between calls, per bucket
 BUCKETS = tuple(SPACING)   # the buckets the throttle tracks, in the order status shows them; GitHub has more
+SECONDARY = "secondary"  # a shared cooldown marker, separate from GitHub's primary buckets
 
 
 @dataclass(frozen=True)
@@ -175,6 +176,23 @@ class Throttle:
             lock.release()
 
     # ---- one turn ----
+
+    def probe(self, deadline: Deadline, send: Callable[[float], tuple[R, Limit | None]]) -> R:
+        """One uncharged status request under the lock. Primary blocks don't stop it; secondary ones do.
+
+        A secondary response is saved before the lock is released and exits 75 without an automatic retry.
+        No call gap, budget charge or call-log row is added.
+        """
+        with self.hold(deadline.start_by):
+            left = self.state.blocked_for(SECONDARY)
+            if left > 0:
+                raise _limited("every bucket", left, self.clock)
+            deadline.wait(0)
+            result, limit = send(deadline.left())
+            if limit is not None:
+                seconds = self.state.record_block(Block(limit.buckets, limit.seconds))
+                raise StoppedOnAnswer(_limited(limit.what, seconds, self.clock), result)
+            return result
 
     def turn(self, label: str, budget: int | None, bucket: str, deadline: Deadline, summary: str,
              send: Callable[[float], tuple[R, int, Limit | Stop | None]]) -> R:
