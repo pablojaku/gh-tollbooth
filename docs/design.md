@@ -214,9 +214,13 @@ files as combining marks. Three rules:
   never a value from it. `nameWithOwner` must be an owner/name, `stargazerCount` an integer, `isArchived` and
   `isFork` booleans, `slice` a slice name, `fetched` an ISO 8601 date-time, `pushedAt` starting with a real
   date, the text fields strings.
+  Files written by `rank --format jsonl` can also be read: `slices` must be a list of slice names and
+  `queries` a list of strings. Missing or null lists count as empty.
 - **Merging.** Rows with an `error` field or no name are skipped. One entry per repo, whatever the case of its
   name: the newest row by `fetched` wins (a row without one is the oldest), then the one with more stars. The
   entry's slices and queries are those of every row that found the repo; its hits are the distinct queries.
+  Saved `slices` and `queries` are merged with each row's `slice` and `query`; hits are recomputed from the
+  distinct queries, so combining raw and ranked files doesn't count the same query twice.
 - **Output.** Sorted by stars, or by hits then stars, ties by name. Every `tsv` and `md` text cell has hidden
   characters, tabs, line breaks and `|` removed, and is cut to length (description 100, slices 80, other
   cells 40). In `md`, `[` and `]` become parentheses and `<`, `>` and backticks spaces, and the link is built

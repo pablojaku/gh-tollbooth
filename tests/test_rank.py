@@ -119,6 +119,8 @@ class Reader(FilesCase):
             "stargazerCount": [True, "5", 1.5],
             "query": [5], "description": [["x"]], "language": [{"name": "C"}], "license": [1], "url": [2],
             "slice": ["a b", "", "x" * 41, 3, f"{SECRET}|"],
+            "slices": ["x", ["a b"], [3]],
+            "queries": ["one", [3], [True]],
             "isArchived": ["yes", 1], "isFork": [0],
             "fetched": ["yesterday", "2026-13-01T00:00:00Z", "2026-11-20", "20261120T090000Z", 5,
                         f"2026-11-20T09:00:00Z{SECRET}"],
@@ -132,7 +134,7 @@ class Reader(FilesCase):
 
     def test_null_and_missing_fields_are_fine(self):
         nulls = {k: None for k in ("stargazerCount", "query", "description", "language", "license", "url",
-                                   "slice", "isArchived", "isFork", "fetched", "pushedAt")}
+                                   "slice", "slices", "queries", "isArchived", "isFork", "fetched", "pushedAt")}
         f = self.write([dict(row("o/a"), **nulls), {"nameWithOwner": "o/b"}, {}])
         self.assertEqual(len(ranking.read_rows([str(f)])), 3)
 
@@ -356,6 +358,34 @@ class Command(FilesCase):
         self.assertEqual(code, 0, err)
         self.assertEqual([json.loads(ln)["nameWithOwner"] for ln in out.splitlines()], ["o/a", "o/b"])
         self.assertIn("(sorted by hits)", notices)
+
+    def test_ranked_jsonl_keeps_hits_and_order_when_ranked_again(self):
+        raw = self.write([row("o/a", 5, slice="x", query="one"), row("o/a", 5, slice="y", query="two"),
+                          row("o/b", 50, slice="x", query="one")])
+        code, first, err, _ = self.main(str(raw), "--by", "hits", "--format", "jsonl")
+        self.assertEqual(code, 0, err)
+        saved = self.write(first, "ranked.jsonl")
+        code, second, err, _ = self.main(str(saved), "--by", "hits", "--format", "jsonl")
+        self.assertEqual(code, 0, err)
+        self.assertEqual([json.loads(line) for line in second.splitlines()],
+                         [json.loads(line) for line in first.splitlines()])
+
+    def test_ranked_jsonl_merges_with_raw_rows_and_keeps_every_slice(self):
+        raw = self.write([row("o/a", slice="x", query="one"), row("o/a", slice="y", query="two")])
+        code, first, err, _ = self.main(str(raw), "--format", "jsonl")
+        self.assertEqual(code, 0, err)
+        saved = self.write(first, "ranked.jsonl")
+        newer = self.write([row("o/a", slice="z", query="three", fetched="2026-11-21T00:00:00Z")], "new.jsonl")
+        for paths in ((saved,), (saved, raw, newer)):
+            with self.subTest(paths=paths):
+                code, out, err, _ = self.main(*(str(p) for p in paths), "--slice", "y", "--format", "jsonl")
+                self.assertEqual(code, 0, err)
+                rows = [json.loads(line) for line in out.splitlines()]
+                self.assertEqual(len(rows), 1)
+                expected = ["one", "two"] if len(paths) == 1 else ["one", "three", "two"]
+                self.assertEqual(rows[0]["queries"], expected)
+                self.assertEqual(rows[0]["hits"], len(expected))
+                self.assertEqual(rows[0]["slices"], ["x", "y"] if len(paths) == 1 else ["x", "y", "z"])
 
     def test_bad_arguments_exit_2(self):
         f = str(self.write([row("o/a")]))

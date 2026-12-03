@@ -98,6 +98,8 @@ class RankRow(BaseModel):
     license: str | None = None
     url: str | None = None
     slice: Slice | None = None
+    slices: list[Slice] | None = None
+    queries: list[str] | None = None
     isArchived: bool | None = None
     isFork: bool | None = None
     fetched: Instant | None = None
@@ -205,6 +207,8 @@ def rank(rows: Sequence[RankRow], options: RankOptions) -> list[Entry]:
             entry.slices.add(r.slice)
         if r.query:
             entry.queries.add(r.query)
+        entry.slices.update(r.slices or [])
+        entry.queries.update(q for q in r.queries or [] if q)
     kept = [e for e in entries.values() if _keep(e, options)]
     if options.by == "hits":
         kept.sort(key=lambda e: (-e.hits, -_stars(e.row), e.name.lower()))
