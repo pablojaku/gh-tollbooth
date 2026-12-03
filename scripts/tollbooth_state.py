@@ -188,15 +188,22 @@ class State:
                 con.execute("DELETE FROM backoff")
             if block is None:
                 return 0.0
-            seconds = min(self._next_backoff(con) if block.seconds is None else block.seconds, BLOCK_CAP)
-            for b in block.buckets:
-                con.execute("INSERT INTO block VALUES (:b, :until) ON CONFLICT (bucket) DO UPDATE SET until = "
-                            "CASE WHEN until - :now > :stale THEN excluded.until ELSE max(until, excluded.until) END",
-                            {"b": b, "until": now + seconds, "now": now, "stale": BLOCK_STALE})
-            return seconds
+            return self._record_block(con, block, now)
         return self._run(record)
 
+    def record_block(self, block: Block) -> float:
+        """Record a limit and advance its backoff atomically, without charging or logging a request."""
+        return self._run(lambda con: self._record_block(con, block, self.clock.now()))
+
     # ---- inside one transaction ----
+
+    def _record_block(self, con: sqlite3.Connection, block: Block, now: float) -> float:
+        seconds = min(self._next_backoff(con) if block.seconds is None else block.seconds, BLOCK_CAP)
+        for b in block.buckets:
+            con.execute("INSERT INTO block VALUES (:b, :until) ON CONFLICT (bucket) DO UPDATE SET until = "
+                        "CASE WHEN until - :now > :stale THEN excluded.until ELSE max(until, excluded.until) END",
+                        {"b": b, "until": now + seconds, "now": now, "stale": BLOCK_STALE})
+        return seconds
 
     def _blocked_for(self, con: sqlite3.Connection, bucket: str) -> float:
         row = con.execute("SELECT until FROM block WHERE bucket = ?", (bucket,)).fetchone()

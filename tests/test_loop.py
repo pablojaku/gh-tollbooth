@@ -200,15 +200,62 @@ class GitHubGaveUp(LoopCase):
 
 
 class RateLimit(LoopCase):
-    """Caller.rate_limit(): GitHub's own counts, asked for outside the throttle (ADR-0001)."""
+    """Caller.rate_limit(): uncharged counts, with shared secondary-limit handling."""
 
-    def test_is_one_request_that_skips_the_throttle(self):
-        record(self.throttle.state, label="other", block=Block(throttling.BUCKETS, 600))  # every bucket blocked
+    def test_primary_blocks_and_a_spent_budget_do_not_stop_status(self):
+        record(self.throttle.state, label="other", block=Block(("core",), 600))
+        self.caller.budget = 0
         self.answers = [answer(200, body=b'{"resources": {}}')]
         self.assertEqual(self.caller.rate_limit(), b'{"resources": {}}')
         self.send.assert_called_once_with("GET", "rate_limit", TOKEN, timeout=30)
-        calls = [c.label for c in self.throttle.state.entries()]  # only the request that blocked every bucket
+        calls = [c.label for c in self.throttle.state.entries()]  # only the request that blocked core
         self.assertEqual((self.clock.sleeps, self.throttle.state.used("lab"), calls), ([], 0, ["other"]))
+
+    def test_status_retry_after_blocks_other_callers_and_repeated_status(self):
+        self.answers = [secondary(120)]
+        with self.assertRaises(core.TollboothError) as cm:
+            self.caller.rate_limit()
+        self.assertEqual(cm.exception.code, core.EX_LIMITED)
+        other = loop.Caller("other", None, throttling.Throttle(self.dir, self.clock))
+        for bucket in throttling.BUCKETS:
+            self.assertEqual(other.throttle.state.blocked_for(bucket), 120)
+        for action in (lambda: other.fetch("GET", "repos/o/r"), self.caller.rate_limit, other.rate_limit):
+            with self.assertRaises(core.TollboothError) as cm:
+                action()
+            self.assertEqual(cm.exception.code, core.EX_LIMITED)
+        self.assertEqual((self.send.call_count, self.clock.sleeps, self.throttle.state.used("lab")), (1, [], 0))
+        self.clock.sleep(121)
+        self.answers = [answer(200, body=b'{"resources": {}}')]
+        self.assertEqual(other.rate_limit(), b'{"resources": {}}')
+        self.assertEqual(other.throttle.state.used("other"), 0)
+
+    def test_status_without_retry_after_uses_shared_exponential_backoff(self):
+        for seconds in (60, 120):
+            self.answers = [secondary()]
+            with self.assertRaises(core.TollboothError) as cm:
+                self.caller.rate_limit()
+            self.assertEqual(cm.exception.code, core.EX_LIMITED)
+            for bucket in throttling.BUCKETS:
+                self.assertEqual(self.throttle.state.blocked_for(bucket), seconds)
+            self.clock.sleep(seconds + 1)
+        self.assertEqual((self.send.call_count, self.throttle.state.used("lab")), (2, 0))
+
+    def test_status_recognizes_a_secondary_403_without_retry_after(self):
+        body = json.dumps({"documentation_url": "https://docs.github.com/rest#secondary-rate-limits"}).encode()
+        self.answers = [answer(403, body=body)]
+        with self.assertRaises(core.TollboothError) as cm:
+            self.caller.rate_limit()
+        self.assertEqual(cm.exception.code, core.EX_LIMITED)
+        self.assertEqual(self.throttle.state.blocked_for("core"), 60)
+
+    def test_status_honors_a_secondary_limit_seen_by_an_ordinary_request(self):
+        self.answers = [secondary(120, status=403)]
+        with self.assertRaises(core.TollboothError):
+            self.fetch()
+        with self.assertRaises(core.TollboothError) as cm:
+            self.caller.rate_limit()
+        self.assertEqual(cm.exception.code, core.EX_LIMITED)
+        self.assertEqual(self.send.call_count, 1)
 
     def test_github_saying_no_is_exit_1(self):
         for resp, words in ((answer(401), "gh auth login"), (answer(503), "HTTP 503")):

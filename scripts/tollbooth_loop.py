@@ -14,7 +14,8 @@ A stop on GitHub's own answer (a 502/504, a rate limit the turn won't wait out) 
 that carries that answer, so a command can still show it.
 The Caller is the one seam between a command and GitHub: every failure comes out as a TollboothError
 with its exit code (no token or no answer: 1; a request tollbooth_http would refuse: 2), so a command
-catches one kind. Caller.rate_limit() asks GitHub's own counts outside the throttle (docs/design.md, Rate limits).
+catches one kind. Caller.rate_limit() asks GitHub's own counts without a budget charge, while honoring
+secondary limits (docs/design.md, Rate limits).
 Not here: the turn's rules (tollbooth_throttle), the HTTP request itself (tollbooth_http) and what a
 GraphQL request looks like in the call log (tollbooth_graphql).
 """
@@ -30,7 +31,7 @@ from tollbooth_core import EX_FAIL, EX_HEAVY, EX_USAGE, TollboothError
 from tollbooth_text import RESOURCE_RE
 
 CALL_TIMEOUT = 90          # seconds one request may take, at most
-RATE_LIMIT_TIMEOUT = 30    # seconds for GET rate_limit, which skips the throttle and its deadline
+RATE_LIMIT_TIMEOUT = 30    # seconds for GET rate_limit, also bounded by the call's deadline
 
 
 @dataclass
@@ -88,11 +89,19 @@ class Caller:
             raise _no_answer(e) from None
 
     def rate_limit(self) -> bytes:
-        """GitHub's rate_limit document, asked for outside the throttle: no Budget charge, no call gap, no
-        Block check, no log line (docs/design.md, Rate limits). GitHub doesn't count it, and `status` is what you run while
-        buckets are blocked. Another answer than 200, or none, is exit 1."""
+        """GitHub's counts without a budget charge, call gap or log row. Primary blocks don't stop status;
+        secondary limits do, with exit 75 and a shared cooldown. Other non-200 answers are exit 1."""
+        clock = self.throttle.clock
+        deadline = throttling.Deadline(clock)
+        token = self.token()
+
+        def send(left: float) -> tuple[http.Response, throttling.Limit | None]:
+            resp = http.send("GET", "rate_limit", token, timeout=min(RATE_LIMIT_TIMEOUT, left))
+            verdict = http.classify(resp, clock.now(), "rate_limit")
+            return resp, _limit(verdict, "core") if verdict.kind == "secondary" else None
+
         try:
-            resp = http.send("GET", "rate_limit", self.token(), timeout=RATE_LIMIT_TIMEOUT)
+            resp = self.throttle.probe(deadline, send)
         except http.TransportError as e:
             raise _no_answer(e) from None
         if resp.status != 200:
@@ -117,7 +126,7 @@ def _limit(verdict: http.Verdict, bucket: str) -> throttling.Limit | None:
         what = named if RESOURCE_RE.fullmatch(named) else "an untracked resource"
         return throttling.Limit(what, (named,) if named in throttling.BUCKETS else (), verdict.delay)
     if verdict.kind == "secondary":
-        return throttling.Limit("every bucket", throttling.BUCKETS, verdict.delay)
+        return throttling.Limit("every bucket", (*throttling.BUCKETS, throttling.SECONDARY), verdict.delay)
     return None
 
 

@@ -122,14 +122,19 @@ never reads what the errors say.
 - Each request may take up to 90 s, and never more than the time left before the deadline.
 - When a call stops on GitHub's own answer, `call` still prints that answer before it exits.
 
-### Why `status` skips the throttle
+### Why `status` skips primary blocks and budget charges
 
-`status` asks GitHub for `GET rate_limit` directly, through `Caller.rate_limit()`, not through
-`Throttle.turn()`. GitHub doesn't count that endpoint against any bucket, and `status` is what you run while
-buckets are blocked. Routed through the throttle it would wait or fail exactly when it is needed: it would sit
-behind the very block it is meant to show, and charge a budget for a free request. So it takes no turn, makes
-no charge, keeps no call gap and writes no log line. It has its own 30 s timeout. It then adds what gh-tollbooth
-knows: the blocks in `state.db` and the recent calls from the log.
+`status` asks for `GET rate_limit` through `Caller.rate_limit()` and `Throttle.probe()`. GitHub exempts
+that endpoint from primary quota, but it can still count against secondary limits
+([GitHub's rate-limit rules](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api#checking-the-status-of-your-rate-limit)).
+It takes the shared request lock, makes no budget charge, keeps no call gap and writes no log row.
+Primary blocks don't stop it. A separate `secondary` marker in the block table records the shared cooldown
+from any secondary response, alongside the individual bucket blocks, without a schema change.
+
+A known secondary cooldown stops `status` before sending. A new secondary response records the cooldown and
+shared backoff before releasing the lock. Both exit 75 immediately, without an automatic retry. A healthy
+status response doesn't reset the shared backoff. The request timeout is at most 30 s and is bounded by the
+call's deadline. Successful output adds the blocks in `state.db` and recent calls from the log.
 
 ## The HTTP layer
 
