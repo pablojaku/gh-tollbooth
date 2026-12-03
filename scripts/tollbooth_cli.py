@@ -183,6 +183,12 @@ def status(ctx: click.Context, label: str | None, budget: int | None, last: int)
                    f"{c.summary[:70]}")
 
 
+class _GraphQLCallAnswer(BaseModel):
+    """Only the error signal is read; the full response stays unchanged on stdout."""
+
+    errors: list[object] | None = None
+
+
 @cli.command(context_settings={"allow_interspersed_args": False})
 @_global_options
 @click.option("--no-cache", is_flag=True, help="Accepted and ignored: gh-tollbooth doesn't cache.")
@@ -194,7 +200,7 @@ def call(ctx: click.Context, label: str | None, budget: int | None, no_cache: bo
     \b
     It takes `gh api`'s form: one endpoint (or graphql) with -X GET|HEAD, -f/-F key=value,
     -H 'Accept: ...', -i and --silent. Pipe the output to jq to pick fields.
-    --as and --budget go before `--`. An HTTP error answer is printed too, and exits 1.
+    --as and --budget go before `--`. HTTP and GraphQL error answers are printed too, and exit 1.
     """
     caller = _start(ctx, label, budget)
     req = parse_call(list(gh_args))
@@ -209,6 +215,13 @@ def call(ctx: click.Context, label: str | None, budget: int | None, no_cache: bo
     _write_answer(resp, req)
     if not 200 <= resp.status < 300:
         _fail(ctx, f"HTTP {resp.status} {REASONS.get(resp.status, '')}".rstrip(), core.EX_FAIL)
+    if req.path == "graphql":
+        try:
+            errors = _GraphQLCallAnswer.model_validate_json(resp.body).errors
+        except ValidationError:  # its text quotes the response; keep server details out of stderr
+            _fail(ctx, "GraphQL returned an invalid response envelope", core.EX_FAIL)
+        if errors:
+            _fail(ctx, "GraphQL returned errors", core.EX_FAIL)
 
 
 @cli.command()
