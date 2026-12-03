@@ -129,8 +129,10 @@ class SweepCase(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.clock = FakeClock()
         self.throttle = throttling.Throttle(Path(tmp.name) / "state", self.clock)
+        self.github = GitHub()  # run_sweep's own fake replaces it; it catches requests sent outside run_sweep
         for obj, name, value in ((core, "SETTINGS", settings(deadline=100, max_wait=60)),
-                                 (http, "token", mock.Mock(return_value="ghx_FAKEtokenFAKEtoken"))):
+                                 (http, "token", mock.Mock(return_value="ghx_FAKEtokenFAKEtoken")),
+                                 (http, "send", self.github)):
             p = mock.patch.object(obj, name, value)
             p.start()
             self.addCleanup(p.stop)
@@ -185,10 +187,9 @@ class Batches(SweepCase):
 
     def test_first_outside_1_to_100_is_a_callers_mistake(self):
         for first in (0, 101):  # the command line refuses these before sweep() runs
-            github = GitHub()
             with self.assertRaises(ValueError):
                 sweeping.sweep(loop.Caller("lab", None, self.throttle), queries("A"), first, io.StringIO())
-            self.assertEqual(github.bodies, [])
+        self.assertEqual(self.github.bodies, [])
 
 
 class TooHeavy(SweepCase):
@@ -226,7 +227,8 @@ class Partial(SweepCase):
         self.assertEqual([(r["slice"], r["rank"]) for r in rows], [("A", 1), ("A", 3), ("B", 1)])
         self.assertIn("1 of 2 queries", str(error))
         self.assertEqual(str(error).split("slices: ")[1].split(")")[0], "A")
-        self.assertIn("warning: FORBIDDEN SAML enforcement", err)
+        self.assertIn("warning: FORBIDDEN", err)
+        self.assertNotIn("SAML", err)
         self.assertNotIn("PASS", err)
 
     def test_a_null_node_or_a_missing_answer_counts_without_an_error_entry(self):

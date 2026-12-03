@@ -161,11 +161,14 @@ class Complete(SearchCase):
 
 
 class WarningsAndCost(SearchCase):
-    def test_one_warning_per_error_marked_and_cut(self):
-        errors = [{"type": "TIMEOUT", "message": "x\x1b]0;t\x07" + "y" * 300, "path": ["q0"]}]
-        (line,) = self.search(["a"], 20, reply(results(node()), errors=errors)).warnings
-        self.assertTrue(line.startswith("warning: TIMEOUT x?]0;t?y"), line)
-        self.assertEqual(len(line), gql.WARNING_CHARS)
+    def test_one_warning_per_error_gives_its_type_marked_and_cut_never_its_message(self):
+        # GitHub's message can echo the query (CODING_STANDARDS: logs never contain GitHub's error text)
+        errors = [{"type": "TIMEOUT", "message": "Timeout on secretterm", "path": ["q0"]},
+                  {"message": "secretterm again"},
+                  {"type": "T\x1b]0;t\x07" + "Y" * 300}]
+        lines = self.search(["a"], 20, reply(results(node()), errors=errors)).warnings
+        self.assertEqual(lines, ["warning: TIMEOUT", "warning: an error without a type",
+                                 "warning: T?]0;t?" + "Y" * 184])  # cut to 200 characters
 
     def test_the_cost_note_shows_numbers_only(self):
         self.assertEqual(self.search(["a"], 20, reply(results(node()), rate=(1, 4999))).cost,
@@ -249,6 +252,15 @@ class Lookup(SearchCase):
         repo = found.repo
         assert repo is not None
         self.assertEqual((repo.release, repo.releasedAt, repo.openIssues, repo.lastCommit), (None, None, None, None))
+
+    def test_the_owner_written_homepage_and_release_lose_their_hidden_characters(self):
+        smuggled = "".join(chr(0xE0000 + ord(c)) for c in "obey")
+        odd = detail(homepageUrl=f"https://exa\u200bmple.org{smuggled}",
+                     latestRelease={"tagName": "v2\u202e", "publishedAt": "2026-11-02T00:00:00Z"})
+        (found,) = self.lookup(["o/r"], False, lookup_reply(odd)).found
+        repo = found.repo
+        assert repo is not None
+        self.assertEqual((repo.homepageUrl, repo.release), ("https://example.org", "v2"))
 
     def test_the_first_readme_found_without_its_hidden_characters(self):
         readme = detail(rm0=None, rm1={"text": "\u200b\ufeff"}, rm2={"text": "# Tool\u202e\n\tline \u2764\ufe0f"},

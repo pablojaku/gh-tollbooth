@@ -7,7 +7,8 @@
   release, open issues, last commit) and, if asked, the first README it finds; each name comes back with its
   RepoDetail (None if GitHub sent none) and the error GitHub reported on it, if any;
 - Repo is one repository from that answer, read defensively: a value of the wrong type reads as missing,
-  never as a crash, and the description loses its hidden characters (tollbooth_text.strip_hidden);
+  never as a crash, and text its owner wrote (the description; a RepoDetail's homepageUrl and release)
+  loses its hidden characters (tollbooth_text.strip_hidden);
 - summary() describes a request for the call log, a GraphQL document's text included;
 - HEAVY_QUERY_ADVICE is what to do when GitHub gives up on a query (502/504: its 10 s limit).
 GitHub's answer is parsed by pydantic, whose JSON parser has the same limits on every Python build
@@ -74,6 +75,8 @@ def _topic_names(value: object) -> object:
 
 
 Text = Annotated["str | None", BeforeValidator(_text)]
+Visible = Annotated["str | None", BeforeValidator(_text),  # text a repository's owner wrote
+                    AfterValidator(lambda v: None if v is None else strip_hidden(v))]
 Count = Annotated["int | None", BeforeValidator(_count)]
 Flag = Annotated["bool | None", BeforeValidator(_flag)]
 
@@ -84,8 +87,7 @@ class Repo(BaseModel):
 
     nameWithOwner: Text = None
     url: Text = None
-    description: Annotated["str | None", BeforeValidator(_text),
-                           AfterValidator(lambda v: None if v is None else strip_hidden(v))] = None
+    description: Visible = None
     stargazerCount: Count = None
     forkCount: Count = None
     pushedAt: Text = None
@@ -102,8 +104,8 @@ class RepoDetail(Repo):
     """A repository looked up by name: a Repo plus its details. The README is the first of README_PATHS
     that holds visible text, without its hidden characters; None if none does or it wasn't asked for."""
 
-    homepageUrl: Text = None
-    release: Text = Field(None, validation_alias=AliasPath("latestRelease", "tagName"))
+    homepageUrl: Visible = None
+    release: Visible = Field(None, validation_alias=AliasPath("latestRelease", "tagName"))
     releasedAt: Text = Field(None, validation_alias=AliasPath("latestRelease", "publishedAt"))
     openIssues: Count = Field(None, validation_alias=AliasPath("issues", "totalCount"))
     lastCommit: Text = Field(None, validation_alias=AliasPath("defaultBranchRef", "target", "committedDate"))
@@ -118,8 +120,7 @@ class _Search(BaseModel):
 
 
 class _Error(BaseModel):
-    type: Text = None
-    message: Text = None
+    type: Text = None  # GitHub's message is never read: it can echo the query
     path: Annotated["list[Any]", BeforeValidator(_items)] = Field(default_factory=list)
 
 
@@ -152,7 +153,7 @@ class Found:
 @dataclass(frozen=True)
 class SearchAnswer:
     found: list[Found]     # one per query, in the order given
-    warnings: list[str]    # one line per GraphQL error in the answer, hidden characters as "?"
+    warnings: list[str]    # one line per GraphQL error in the answer: its type, hidden characters as "?"
     cost: str              # "cost 1, graphql left 4999"
 
 
@@ -185,7 +186,7 @@ class Looked:
 @dataclass(frozen=True)
 class LookupAnswer:
     found: list[Looked]    # one per name, in the order given
-    warnings: list[str]    # one line per GraphQL error in the answer, hidden characters as "?"
+    warnings: list[str]    # one line per GraphQL error in the answer: its type, hidden characters as "?"
     cost: str              # "cost 1, graphql left 4999"
 
 
@@ -262,7 +263,7 @@ def _found(raw: object, errored: bool) -> Found:
 
 
 def _warning(e: _Error) -> str:
-    return printable(f"warning: {e.type or ''} {e.message or ''}".strip())[:WARNING_CHARS]
+    return printable(f"warning: {e.type or 'an error without a type'}")[:WARNING_CHARS]
 
 
 def _cost(raw: object) -> str:

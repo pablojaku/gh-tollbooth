@@ -83,7 +83,7 @@ class Answers(LoopCase):
         start = self.throttle.state.start
         self.patch(self.throttle.state, "start", lambda *args: (start(*args), self.clock.sleep(150))[0])
         self.assertIs(self.fetch(), OK)
-        self.assertEqual(self.send.call_args.kwargs["timeout"], throttling.MIN_SEND_TIME)
+        self.assertEqual(self.send.call_args.kwargs["timeout"], 1.0)
 
     def test_the_log_shows_what_was_asked(self):
         self.fetch("POST", "graphql", json_body={"query": "{ viewer { login } }"})

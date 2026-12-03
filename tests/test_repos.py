@@ -142,8 +142,10 @@ class ReposCase(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.clock = FakeClock()
         self.throttle = throttling.Throttle(Path(tmp.name) / "state", self.clock)
+        self.github = GitHub()  # run_repos's own fake replaces it; it catches requests sent outside run_repos
         for obj, name, value in ((core, "SETTINGS", settings(deadline=100, max_wait=60)),
-                                 (http, "token", mock.Mock(return_value=TOKEN))):
+                                 (http, "token", mock.Mock(return_value=TOKEN)),
+                                 (http, "send", self.github)):
             p = mock.patch.object(obj, name, value)
             p.start()
             self.addCleanup(p.stop)
@@ -203,6 +205,7 @@ class Batches(ReposCase):
         for chars in (0, 20001):  # the command line refuses these before repos() runs
             with self.assertRaises(ValueError):
                 repositories.repos(loop.Caller("lab", None, self.throttle), ["o/a"], True, chars, io.StringIO())
+        self.assertEqual(self.github.bodies, [])
 
     def test_progress_is_cut_to_70_characters(self):
         _, err, _ = self.run_repos(names(9, owner="owner-with-a-long-name"), GitHub())

@@ -184,8 +184,8 @@ files as combining marks. Three rules:
   refused too.
 - **Out to a terminal: show as `?`.** Everything gh-tollbooth prints (stderr lines, `-i` headers, `status`, the
   call log) goes through `printable()`, tab and newline included.
-- **Owner text: strip.** A repository's description and README are written by its owner, and agents read
-  them. `strip_hidden()` removes the characters (tab and newline stay), so an emoji keeps its symbol and
+- **Owner text: strip.** A repository's description, homepage, release tag and README are written by its
+  owner, and agents read them. `strip_hidden()` removes the characters (tab and newline stay), so an emoji keeps its symbol and
   loses only the selector after it. Sweep rows get the same for descriptions. Visible text that tries to
   instruct an agent stays: it is data, not instructions.
 
@@ -281,5 +281,5 @@ Don't let agents put variable assignments in front of the command. The note at t
 - `sweep` stops at once when a single query is still too heavy at `first: 10`, without naming the slices
   already missing. A query that only worked at `first: 10` returns at most 10 rows and is not counted as
   partial.
-- `repos` strips hidden characters from READMEs and descriptions, but visible text that tries to instruct an
-  agent stays. It is data, not instructions.
+- `repos` strips hidden characters from READMEs, descriptions, homepages and release tags, but visible text
+  that tries to instruct an agent stays. It is data, not instructions.

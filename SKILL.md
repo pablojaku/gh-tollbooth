@@ -237,7 +237,9 @@ and a bad usage prints the command's usage and exits 2.
   rank total fetched`. `query` is the text sent (with ` sort:stars-desc` added if it named no sort),
   `rank` the position in GitHub's list, `total` GitHub's match count, `fetched` when the sweep started
   (UTC). Descriptions lose their hidden characters. Progress lines and errors show the path, line and
-  slices, never query text. Exit 3 means some queries came back incomplete; the rows printed are good.
+  slices, never query text. A GraphQL error shows only its type (`warning: FORBIDDEN`), since GitHub's
+  message can echo the query; to read the message, send that one query with `call -- api graphql`, which
+  prints GitHub's whole answer. Exit 3 means some queries came back incomplete; the rows printed are good.
 - **Rank tables.** `tsv` columns: `stars hits pushed fetched lang license repo slices description`.
   `md` columns: Stars, Hits, Pushed, Fetched, Repo, Lang, Slices, Description (no license); each repo links
   to `https://github.com/owner/name`. A repo
@@ -249,7 +251,8 @@ and a bad usage prints the command's usage and exits 2.
 - **Repos rows.** The sweep fields without `slice query rank total`, plus `homepageUrl release releasedAt
   openIssues lastCommit`, and with `--readme` a `readme`: the first of `README.md`, `readme.md`,
   `Readme.md`, `README.rst`, `README`, `README.markdown` or `README.txt` at HEAD that has visible
-  text, with hidden characters removed and cut to `--readme-chars`. With `--readme` GitHub is asked for
+  text, with hidden characters removed and cut to `--readme-chars`. `homepageUrl` and `release` lose
+  their hidden characters too. With `--readme` GitHub is asked for
   5 repos per request, else 20. `--from` takes rows in rank's order (archived repos and forks left out) and can be
   given more than once; `--top` limits only those rows and needs `--from` (alone it exits 2); names on the command line come
   first.

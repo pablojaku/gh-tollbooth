@@ -8,6 +8,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -17,6 +18,16 @@ import tollbooth_throttle as throttling
 from _fixtures import MONO0, SCRIPTS, FakeClock, record, settings
 from tollbooth_state import Block, State
 from filelock import FileLock, Timeout
+
+
+def in_local_time(case: unittest.TestCase) -> None:
+    """Local time is UTC+05:30 until the test ends, so a message's HH:MM:SS can be written down. Not UTC
+    itself: a message printed in UTC instead of local time must fail."""
+    p = mock.patch.dict(os.environ, {"TZ": "XXX-05:30"})  # POSIX TZ: the sign is inverted, so UTC+05:30
+    p.start()
+    time.tzset()
+    case.addCleanup(time.tzset)  # runs after p.stop, so it reads the restored TZ
+    case.addCleanup(p.stop)
 
 
 class ClockCase(unittest.TestCase):
@@ -72,10 +83,13 @@ class Deadline(ClockCase):
         self.assertEqual(self.clock.sleeps, [90])  # nothing more was slept
 
     def test_a_limit_longer_than_max_wait_is_exit_75_at_once(self):
+        in_local_time(self)
         with self.assertRaises(core.TollboothError) as cm:
             throttling.Deadline(self.clock).wait(61, limit="search")
         self.assertEqual(cm.exception.code, core.EX_LIMITED)
-        self.assertIn("search is rate-limited until", str(cm.exception))
+        # WALL0 is 08:00:00 UTC, 13:30:00 local; the limit ends 61 s later
+        self.assertEqual(str(cm.exception),
+                         "search is rate-limited until 13:31:01. Stop and report; do not retry in a loop.")
         self.assertEqual(self.clock.sleeps, [])
 
     def test_a_limit_that_outlasts_the_deadline_is_exit_75_not_76(self):
@@ -132,7 +146,7 @@ class Turn(TurnCase):
             return call
         with mock.patch.object(self.throttle.state, "start", slow_start):
             self.assertEqual(self.turn(), "answer")
-        self.assertEqual(self.sent, [throttling.MIN_SEND_TIME])
+        self.assertEqual(self.sent, [1.0])
         self.assertEqual(self.throttle.state.used("lab"), 1)
 
     def test_one_turn_sends_once_holding_the_lock_and_records_it(self):
@@ -147,12 +161,16 @@ class Turn(TurnCase):
         (call,) = self.throttle.state.entries()
         self.assertEqual((call.label, call.bucket, call.status, call.summary), ("lab", "core", 200, "GET x"))
         self.assertEqual(self.throttle.state.used("lab"), 1)
-        self.assertAlmostEqual(self.throttle.state.gap("core", throttling.SPACING["core"]), throttling.SPACING["core"])
+        self.assertAlmostEqual(self.throttle.state.gap("core", 0.5), 0.5)
 
     def test_the_call_gap_is_waited_before_the_next_request(self):
-        self.turn(bucket="search")
-        self.turn(bucket="search")
-        self.assertEqual(self.clock.sleeps, [throttling.SPACING["search"]])
+        # the spacing table in SKILL.md
+        for bucket, gap in (("graphql", 1.0), ("core", 0.5), ("search", 2.2), ("code_search", 6.5)):
+            with self.subTest(bucket):
+                self.clock.sleeps.clear()
+                self.turn(bucket=bucket)
+                self.turn(bucket=bucket)
+                self.assertEqual(self.clock.sleeps, [gap])
 
     def test_send_is_given_the_time_left(self):
         deadline = throttling.Deadline(self.clock)
@@ -167,7 +185,7 @@ class Turn(TurnCase):
             self.turn(send=no_answer)
         calls = [c.status for c in self.throttle.state.entries()]
         self.assertEqual((self.throttle.state.used("lab"), calls), (1, [0]))
-        self.assertGreater(self.throttle.state.gap("core", throttling.SPACING["core"]), 0)
+        self.assertAlmostEqual(self.throttle.state.gap("core", 0.5), 0.5)
         self.assertTrue(self.lock_is_free())
 
     def test_an_interrupted_send_is_still_charged_spaced_and_logged_with_status_0(self):
@@ -230,7 +248,7 @@ class AnotherRound(TurnCase):
                 record(self.other_agent().state, "graphql", label="other", block=Block(("search",), 10))
         with mock.patch.object(self.clock, "sleep", sleep_while_another_agent_is_blocked):
             self.turn(bucket="search")
-        self.assertEqual((self.clock.sleeps, len(self.sent)), ([throttling.SPACING["search"], 10], 2))
+        self.assertEqual((self.clock.sleeps, len(self.sent)), ([2.2, 10], 2))
 
     def test_a_long_call_gap_landed_meanwhile(self):
         hold = self.throttle.hold
@@ -243,7 +261,7 @@ class AnotherRound(TurnCase):
             return hold(at)
         with mock.patch.object(self.throttle, "hold", hold_after_another_agents_code_search):
             self.turn(bucket="code_search")
-        self.assertEqual((self.clock.sleeps, len(self.sent)), ([throttling.SPACING["code_search"]], 1))
+        self.assertEqual((self.clock.sleeps, len(self.sent)), ([6.5], 1))
 
 
 class Stops(TurnCase):
@@ -258,7 +276,7 @@ class Stops(TurnCase):
                          (core.EX_HEAVY, "GitHub gave up", "the 502"))
         state = self.throttle.state
         self.assertEqual(([c.status for c in state.entries()], state.used("lab")), ([502], 1))
-        self.assertAlmostEqual(state.gap("core", throttling.SPACING["core"]), throttling.SPACING["core"])
+        self.assertAlmostEqual(state.gap("core", 0.5), 0.5)
         self.assertEqual(self.other_agent().state.blocked_for("core"), 0.0)  # not a limit: no other agent waits
         self.assertTrue(self.lock_is_free())
 
